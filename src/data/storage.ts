@@ -1,8 +1,10 @@
+import { TEST_SITE } from '../config'
 import { isDateKey } from '../domain/dates'
 import { MAX_CENTAVOS } from '../domain/money'
 import { CATEGORIES, type AppData, type Expense } from '../domain/types'
 
-export const STORAGE_KEY = 'trace-data'
+// Every site on one github.io account shares storage, so the test site needs its own key.
+export const STORAGE_KEY = TEST_SITE ? 'trace-data-test' : 'trace-data'
 
 export function emptyData(): AppData {
   return { version: 1, name: '', theme: 'system', onboarded: false, budgets: {}, expenses: [] }

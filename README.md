@@ -19,9 +19,21 @@ npx playwright install chromium
 npm run e2e
 ```
 
-## Put it online
+## Test site
 
-`npm run build` creates a `dist` folder. Upload it to any static host with an `https` address.
+Every change to `main` is tested and then published to `/trace/test/` on GitHub Pages. The test site is called "Trace Test" and keeps its own expenses, apart from the real app.
+
+Rehearse it on your computer:
+
+```bash
+TRACE_SITE=test npm run e2e
+```
+
+Check the published one:
+
+```bash
+TRACE_SITE=test TRACE_URL=https://<account>.github.io/trace/test/ npm run e2e
+```
 
 ## Install it on a phone
 

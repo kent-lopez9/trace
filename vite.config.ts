@@ -2,11 +2,29 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
 
+/** TRACE_SITE=test builds the version published to the test address. */
+const testSite = process.env.TRACE_SITE === 'test'
+const name = testSite ? 'Trace Test' : 'Trace'
+
+/** Gives the test site its own name and storage, and keeps it out of search engines. */
+const testPage = {
+  name: 'trace-test-page',
+  transformIndexHtml: (html: string) =>
+    html
+      .replaceAll("'trace-data'", "'trace-data-test'")
+      .replace('<title>Trace<', `<title>${name}<`)
+      .replace('content="Trace"', `content="${name}"`)
+      .replace('</head>', '  <meta name="robots" content="noindex" />\n  </head>'),
+}
+
 export default defineConfig({
   // Relative paths let Trace run from a subfolder of any host.
   base: './',
+  define: { __TEST_SITE__: JSON.stringify(testSite) },
+  build: { outDir: testSite ? '_site/trace/test' : 'dist', emptyOutDir: true },
   plugins: [
     react(),
+    testSite && testPage,
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'script-defer',
@@ -17,8 +35,8 @@ export default defineConfig({
         clientsClaim: true,
       },
       manifest: {
-        name: 'Trace',
-        short_name: 'Trace',
+        name,
+        short_name: name,
         description: 'Know what you have left this month.',
         display: 'standalone',
         start_url: './',

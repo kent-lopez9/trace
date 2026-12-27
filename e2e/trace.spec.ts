@@ -5,8 +5,12 @@ import { tmpdir } from 'node:os'
 import { extname, join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 
+const TEST_SITE = process.env.TRACE_SITE === 'test'
+const NAME = TEST_SITE ? 'Trace Test' : 'Trace'
+const BUILD = TEST_SITE ? '_site/trace/test' : 'dist'
+
 async function start(page: Page) {
-  await page.goto('/')
+  await page.goto('./')
   await page.getByRole('button', { name: 'Get started' }).click()
   await page.getByLabel('Your name').fill('Alex')
   await page.getByRole('button', { name: 'Continue' }).click()
@@ -57,7 +61,7 @@ test('a backup brings expenses back', async ({ page }) => {
   const path = await (await download).path()
 
   await page.evaluate(() => localStorage.clear())
-  await page.goto('/')
+  await page.goto('./')
   await page.reload()
   await start(page)
   await page.getByRole('button', { name: 'Settings' }).click()
@@ -88,10 +92,10 @@ test('opens with the network off', async ({ page, context }) => {
 })
 
 test('can be installed as an app', async ({ page, request }) => {
-  await page.goto('/')
+  await page.goto('./')
   const href = await page.locator('link[rel="manifest"]').getAttribute('href', { timeout: 3000 })
   const manifest = await (await request.get(new URL(href!, page.url()).href)).json()
-  expect(manifest).toMatchObject({ name: 'Trace', display: 'standalone' })
+  expect(manifest).toMatchObject({ name: NAME, display: 'standalone' })
   const icons = manifest.icons.map((i: { sizes: string; purpose?: string }) => [i.sizes, i.purpose])
   expect(icons).toEqual([
     ['192x192', 'any'],
@@ -109,19 +113,19 @@ test('nothing scrolls sideways on a small phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   const fits = async () =>
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
-  await page.goto('/')
+  await page.goto('./')
   await fits()
   await start(page)
   await addLunch(page)
   for (const route of ['home', 'history', 'insights', 'settings', 'add']) {
-    await page.goto(`/#/${route}`)
+    await page.goto(`./#/${route}`)
     await fits()
   }
 })
 
 test('tapping the edge of a dialog keeps it open', async ({ page }) => {
   await start(page)
-  await page.goto('/#/settings')
+  await page.goto('./#/settings')
   await page.getByRole('button', { name: /Monthly budget/ }).click()
   const box = (await page.getByRole('dialog').boundingBox())!
   await page.mouse.click(box.x + 10, box.y + 60)
@@ -131,8 +135,9 @@ test('tapping the edge of a dialog keeps it open', async ({ page }) => {
 })
 
 test('a newly published version arrives by reloading', async ({ page }) => {
+  test.skip(Boolean(process.env.TRACE_URL), 'needs a local build it can change')
   const site = await mkdtemp(join(tmpdir(), 'trace-'))
-  await cp('dist', site, { recursive: true })
+  await cp(BUILD, site, { recursive: true })
   const types: Record<string, string> = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css' }
   const server = createServer(async (request, response) => {
     const file = new URL(request.url!, 'http://localhost').pathname.replace(/\/$/, '/index.html')
@@ -146,19 +151,19 @@ test('a newly published version arrives by reloading', async ({ page }) => {
   try {
     await page.goto(`http://localhost:${(server.address() as AddressInfo).port}/`)
     await page.evaluate(() => navigator.serviceWorker.ready)
-    await expect(page).toHaveTitle('Trace')
+    await expect(page).toHaveTitle(NAME)
 
     const change = async (file: string, from: RegExp, to: string) => {
       const before = await readFile(join(site, file), 'utf8')
       expect(before).toMatch(from)
       await writeFile(join(site, file), before.replace(from, to))
     }
-    await change('index.html', /<title>Trace/, '<title>Trace 2')
+    await change('index.html', /<title>[^<]+/, '<title>Changed')
     await change('sw.js', /(url:"index\.html",revision:")\w+|(revision:")\w+(",url:"index\.html")/, '$1$2new$3')
 
     await expect(async () => {
       await page.reload()
-      await expect(page).toHaveTitle('Trace 2', { timeout: 500 })
+      await expect(page).toHaveTitle('Changed', { timeout: 500 })
     }).toPass({ timeout: 8000 })
   } finally {
     server.close()
@@ -197,4 +202,11 @@ test('Settings links to the feedback form', async ({ page }) => {
     'href',
     /^https:\/\/docs\.google\.com\/forms\/d\/e\/[\w-]+\/viewform$/,
   )
+})
+
+test('the test site keeps its data apart from the real one', async ({ page }) => {
+  await start(page)
+  const keys = await page.evaluate(() => Object.keys(localStorage))
+  expect(keys).toEqual([TEST_SITE ? 'trace-data-test' : 'trace-data'])
+  await expect(page.locator('meta[name="robots"]')).toHaveCount(TEST_SITE ? 1 : 0)
 })

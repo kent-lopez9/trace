@@ -17,6 +17,7 @@ React, TypeScript, Vite, vite-plugin-pwa, Vitest, Playwright. No server.
 - Unit tests: `npm test`
 - Build: `npm run build`
 - Whole-app tests: `npm run e2e` (once: `npx playwright install chromium`)
+- Test-site rehearsal: `TRACE_SITE=test npm run e2e` (builds to `_site/trace/test`)
 - Redraw icons after changing `public/logo.svg`: `npm run icons`
 
 ## Structure
@@ -30,6 +31,7 @@ React, TypeScript, Vite, vite-plugin-pwa, Vitest, Playwright. No server.
 - Never overwrite unreadable saved data without asking.
 - No network requests, analytics or logins. Expenses stay on the phone.
 - Colours come from `src/styles/tokens.css` and must work in light and dark.
+- All sites on one github.io account share local storage. Keep the test site's storage key separate.
 - Effects must not return the result of browser calls like `scrollTo`: it can be a promise, which crashes React.
 - Status is always written in words, not shown by colour alone.
 

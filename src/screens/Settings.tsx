@@ -3,7 +3,7 @@ import { Dialog } from '../components/Dialog'
 import { Header } from '../components/Header'
 import { Icon, type IconName } from '../components/Icon'
 import { Segmented } from '../components/Segmented'
-import { FEEDBACK_URL } from '../config'
+import { FEEDBACK_URL, TEST_SITE } from '../config'
 import { SAVE_FAILED } from '../copy'
 import { deliverFile, makeBackup, readBackup } from '../data/backup'
 import { useTrace } from '../data/DataProvider'
@@ -177,6 +177,12 @@ export function Settings() {
           <SettingText icon="phone" label="Add to home screen" detail="See the steps for your phone" />
         </button>
       </div>
+
+      {TEST_SITE && (
+        <p className="muted tip">
+          This is the test version of Trace. Its expenses are separate from the real app.
+        </p>
+      )}
 
       {dialog === 'name' && (
         <EditDialog

@@ -7,11 +7,12 @@ import { loadData, saveData } from '../data/storage'
 import { monthOf, toDateKey } from '../domain/dates'
 import { appData, expense } from '../test-data'
 
-const config = vi.hoisted(() => ({ FEEDBACK_URL: '' }))
+const config = vi.hoisted(() => ({ FEEDBACK_URL: '', TEST_SITE: false }))
 vi.mock('../config', () => config)
 
 beforeEach(() => {
   config.FEEDBACK_URL = ''
+  config.TEST_SITE = false
   saveData(appData({ name: 'Alex', expenses: [expense('2026-12-01', 5)] }))
   history.replaceState(null, '', '#/settings')
 })
@@ -122,4 +123,14 @@ test('explains how to add Trace to the home screen', async () => {
   expect(screen.getByText(/before you add expenses/)).toBeInTheDocument()
   expect(screen.getByText(/Already added some\?/)).toBeInTheDocument()
   expect(screen.getByText(/menu beside the address/)).toBeInTheDocument()
+})
+
+test('the test site says so, and the real one does not', () => {
+  const note = /This is the test version of Trace/
+  const { unmount } = render(<App />)
+  expect(screen.queryByText(note)).not.toBeInTheDocument()
+  unmount()
+  config.TEST_SITE = true
+  render(<App />)
+  expect(screen.getByText(note)).toBeInTheDocument()
 })
