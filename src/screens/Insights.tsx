@@ -1,6 +1,7 @@
 import { Bars } from '../components/Bars'
 import { Donut } from '../components/Donut'
 import { ExpenseRow } from '../components/ExpenseRow'
+import { Header } from '../components/Header'
 import { Segmented } from '../components/Segmented'
 import { Stepper } from '../components/Stepper'
 import { useTrace } from '../data/DataProvider'
@@ -71,7 +72,7 @@ export function Insights({ view, onView }: Props) {
 
   return (
     <>
-      <h1 className="title insights-title">Insights</h1>
+      <Header title="Insights" />
       <Segmented
         label="Show spending by"
         options={KINDS}

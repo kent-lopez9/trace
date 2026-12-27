@@ -12,6 +12,9 @@ button:disabled { cursor: default; }
 
 .app { max-width: 480px; min-height: 100dvh; margin: 0 auto; }
 .screen { padding: calc(24px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) calc(116px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
+.header { min-height: 44px; }
+.header > div { min-width: 0; }
+.header .logo { flex: none; }
 .title { font-size: 1.375rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 .muted { color: var(--muted); font-size: .8125rem; }
 .icon { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -65,7 +68,7 @@ button:disabled { cursor: default; }
 .stepper { margin-top: 14px; border-radius: 16px; background: var(--panel); display: flex; align-items: center; justify-content: space-between; font-weight: 700; }
 .stepper button { width: 48px; height: 48px; display: grid; place-items: center; }
 
-.insights-title { margin-bottom: 14px; }
+.header + .segmented { margin-top: 14px; }
 .segmented { border: 0; margin: 0; padding: 4px; border-radius: 16px; background: var(--panel); display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
 .segmented label { position: relative; min-height: 44px; border-radius: 13px; display: grid; place-items: center; text-align: center; font-size: .9375rem; cursor: pointer; }
 .segmented input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }

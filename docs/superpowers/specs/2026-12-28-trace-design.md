@@ -127,7 +127,7 @@ Direction chosen by the owner from a reference image: modern, clean, deep green 
 
 ## Logo
 
-The owner chose option C, the bar: a bold T whose top is part filled, like the budget bar. It is drawn on the additions page. It becomes the home-screen icon and appears on the first-open screens.
+The owner chose option C, the bar: a bold T whose top is part filled, like the budget bar. It is drawn on the additions page. It becomes the home-screen icon and appears on the first-open screens and at the upper right of Home, History, Insights and Settings.
 
 ## Technology (proposed)
 

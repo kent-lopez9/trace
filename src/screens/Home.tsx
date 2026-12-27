@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { ExpenseRow } from '../components/ExpenseRow'
+import { Header } from '../components/Header'
 import { useTrace } from '../data/DataProvider'
 import { summarizeBudget, type BudgetSummary, type Status } from '../domain/budget'
 import { formatPesos } from '../domain/money'
@@ -61,8 +62,7 @@ export function Home() {
   const recent = newestFirst(data.expenses).slice(0, 5)
   return (
     <>
-      <h1 className="title">{greeting(hour, data.name)}</h1>
-      <p className="muted">{longDay(today)}</p>
+      <Header title={greeting(hour, data.name)} detail={longDay(today)} />
       <BudgetCard {...summary} />
       {summary.perDay !== null && (
         <div className="per-day between">

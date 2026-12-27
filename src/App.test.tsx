@@ -27,3 +27,9 @@ test('a tab opens its screen, and Back returns to the previous one', async () =>
     expect(screen.getByRole('button', { name: 'Home' })).toHaveAttribute('aria-current', 'page'),
   )
 })
+
+test.each(['home', 'history', 'insights', 'settings'])('the logo sits in the header of %s', (route) => {
+  history.replaceState(null, '', `#/${route}`)
+  render(<App />)
+  expect(screen.getByRole('banner').querySelector('.logo')).toBeInTheDocument()
+})

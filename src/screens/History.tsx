@@ -1,4 +1,5 @@
 import { ExpenseRow } from '../components/ExpenseRow'
+import { Header } from '../components/Header'
 import { Stepper } from '../components/Stepper'
 import { useTrace } from '../data/DataProvider'
 import { addMonths, monthOf } from '../domain/dates'
@@ -24,7 +25,7 @@ export function History({ month: chosen, onMonth }: Props) {
   }
   return (
     <>
-      <h1 className="title">History</h1>
+      <Header title="History" />
       <Stepper
         label={monthLabel(month, today)}
         unit="month"

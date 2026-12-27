@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { Dialog } from '../components/Dialog'
+import { Header } from '../components/Header'
 import { Icon, type IconName } from '../components/Icon'
 import { Segmented } from '../components/Segmented'
 import { FEEDBACK_URL } from '../config'
@@ -120,7 +121,7 @@ export function Settings() {
 
   return (
     <>
-      <h1 className="title">Settings</h1>
+      <Header title="Settings" />
 
       <h2 className="section">You</h2>
       <div className="panel">
