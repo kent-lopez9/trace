@@ -121,4 +121,5 @@ test('explains how to add Trace to the home screen', async () => {
   await press(/Add to home screen/)
   expect(screen.getByText(/before you add expenses/)).toBeInTheDocument()
   expect(screen.getByText(/Already added some\?/)).toBeInTheDocument()
+  expect(screen.getByText(/menu beside the address/)).toBeInTheDocument()
 })

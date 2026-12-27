@@ -25,7 +25,7 @@ npm run e2e
 
 ## Install it on a phone
 
-- **iPhone:** open the address in Safari, tap Share, then Add to Home Screen. Do this before adding expenses.
+- **iPhone:** open the address in Safari, tap Share (it may be in the menu beside the address), then Add to Home Screen. Do this before adding expenses.
 - **Android:** open the address in Chrome, tap the menu, then Add to Home screen.
 
 ## Feedback form

@@ -210,8 +210,8 @@ export function Settings() {
           <div>
             <strong>iPhone, in Safari</strong>
             <ol>
-              <li>Tap the Share button.</li>
-              <li>Choose Add to Home Screen.</li>
+              <li>Tap Share. If you don't see it, open the menu beside the address.</li>
+              <li>Choose Add to Home Screen. You may need to tap View More first.</li>
               <li>Tap Add.</li>
             </ol>
           </div>

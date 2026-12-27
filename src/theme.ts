@@ -11,6 +11,8 @@ export function useTheme(theme: Theme, onWelcome: boolean) {
     const apply = () => {
       const resolved = theme === 'system' ? (phone.matches ? 'dark' : 'light') : theme
       document.documentElement.dataset.theme = resolved
+      // iPhones colour the strip behind the clock from the page background.
+      document.documentElement.classList.toggle('welcome-page', onWelcome)
       document
         .querySelector('meta[name="theme-color"]')
         ?.setAttribute('content', onWelcome ? WELCOME_COLOR : BAR_COLOR[resolved])
