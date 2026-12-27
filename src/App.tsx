@@ -27,7 +27,9 @@ function Shell() {
 
   useTheme(data.theme, !data.onboarded)
 
-  useEffect(() => window.scrollTo(0, 0), [route])
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [route])
 
   useEffect(() => {
     if (!deleted) return

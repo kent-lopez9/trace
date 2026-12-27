@@ -11,12 +11,13 @@ A simple expense tracker that installs to a phone's home screen and opens like a
 ## Stack
 React, TypeScript, Vite, vite-plugin-pwa, Vitest, Playwright. No server.
 
-## Commands (planned)
+## Commands
 - Install: `npm install`
 - Run: `npm run dev`
 - Unit tests: `npm test`
 - Build: `npm run build`
-- Whole-app tests: `npm run e2e`
+- Whole-app tests: `npm run e2e` (once: `npx playwright install chromium`)
+- Redraw icons after changing `public/logo.svg`: `npm run icons`
 
 ## Structure
 - `src/domain`: money, date and budget rules. Pure functions, no React.
@@ -29,6 +30,7 @@ React, TypeScript, Vite, vite-plugin-pwa, Vitest, Playwright. No server.
 - Never overwrite unreadable saved data without asking.
 - No network requests, analytics or logins. Expenses stay on the phone.
 - Colours come from `src/styles/tokens.css` and must work in light and dark.
+- Effects must not return the result of browser calls like `scrollTo`: it can be a promise, which crashes React.
 - Status is always written in words, not shown by colour alone.
 
 ## How to work in this repo
