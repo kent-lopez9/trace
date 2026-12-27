@@ -1,3 +1,8 @@
+import { cp, mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import { extname, join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 
 async function start(page: Page) {
@@ -112,4 +117,63 @@ test('nothing scrolls sideways on a small phone', async ({ page }) => {
     await page.goto(`/#/${route}`)
     await fits()
   }
+})
+
+test('tapping the edge of a dialog keeps it open', async ({ page }) => {
+  await start(page)
+  await page.goto('/#/settings')
+  await page.getByRole('button', { name: /Monthly budget/ }).click()
+  const box = (await page.getByRole('dialog').boundingBox())!
+  await page.mouse.click(box.x + 10, box.y + 60)
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.mouse.click(5, 5)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('a newly published version arrives by reloading', async ({ page }) => {
+  const site = await mkdtemp(join(tmpdir(), 'trace-'))
+  await cp('dist', site, { recursive: true })
+  const types: Record<string, string> = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css' }
+  const server = createServer(async (request, response) => {
+    const file = new URL(request.url!, 'http://localhost').pathname.replace(/\/$/, '/index.html')
+    const body = await readFile(join(site, file)).catch(() => null)
+    response.writeHead(body ? 200 : 404, {
+      'content-type': types[extname(file)] ?? 'application/octet-stream',
+      'cache-control': 'no-cache',
+    })
+    response.end(body)
+  }).listen(0)
+  try {
+    await page.goto(`http://localhost:${(server.address() as AddressInfo).port}/`)
+    await page.evaluate(() => navigator.serviceWorker.ready)
+    await expect(page).toHaveTitle('Trace')
+
+    const change = async (file: string, from: RegExp, to: string) => {
+      const before = await readFile(join(site, file), 'utf8')
+      expect(before).toMatch(from)
+      await writeFile(join(site, file), before.replace(from, to))
+    }
+    await change('index.html', /<title>Trace/, '<title>Trace 2')
+    await change('sw.js', /(url:"index\.html",revision:")\w+|(revision:")\w+(",url:"index\.html")/, '$1$2new$3')
+
+    await expect(async () => {
+      await page.reload()
+      await expect(page).toHaveTitle('Trace 2', { timeout: 500 })
+    }).toPass({ timeout: 8000 })
+  } finally {
+    server.close()
+  }
+})
+
+test('tapping Close twice goes back only one screen', async ({ page }) => {
+  await start(page)
+  await page.getByRole('button', { name: 'Insights' }).click()
+  await page.getByRole('button', { name: 'Add expense' }).click()
+  await page.getByRole('button', { name: 'Close' }).evaluate((close: HTMLElement) => {
+    close.click()
+    close.click()
+  })
+  await expect(page.getByRole('navigation')).toBeVisible()
+  await page.waitForTimeout(200)
+  expect(new URL(page.url()).hash).toBe('#/insights')
 })

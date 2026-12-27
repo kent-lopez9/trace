@@ -21,7 +21,7 @@ const THEMES = [
 
 const RESTORE_ERRORS = {
   'not-trace': "This isn't a Trace backup file.",
-  'newer-version': 'This backup is from a newer version of Trace. Reload Trace, then try again.',
+  'newer-version': 'This backup is from a newer version of Trace. Close Trace fully, open it again, then try again.',
 }
 
 function SettingText({ icon, label, detail }: { icon: IconName; label: string; detail: string }) {
@@ -206,6 +206,7 @@ export function Settings() {
       {dialog === 'install' && (
         <Dialog title="Add to home screen" onClose={close}>
           <p>On iPhone, do this before you add expenses. The home screen app keeps its own data.</p>
+          <p>Already added some? Back up here, then restore in the home screen app.</p>
           <div>
             <strong>iPhone, in Safari</strong>
             <ol>

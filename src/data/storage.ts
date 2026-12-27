@@ -10,15 +10,15 @@ export function emptyData(): AppData {
 
 export type LoadResult = { ok: true; data: AppData } | { ok: false; raw: string }
 
-export function loadData(): LoadResult {
+/** What is stored now, telling "nothing there" apart from "couldn't look". */
+export function readStored(): LoadResult | 'nothing' | 'blocked' {
   let raw: string | null
   try {
     raw = localStorage.getItem(STORAGE_KEY)
   } catch {
-    // Storage is blocked, so nothing is there to lose. Saving will report the problem.
-    return { ok: true, data: emptyData() }
+    return 'blocked'
   }
-  if (raw === null) return { ok: true, data: emptyData() }
+  if (raw === null) return 'nothing'
   try {
     const data = validateData(JSON.parse(raw))
     if (data) return { ok: true, data }
@@ -26,6 +26,11 @@ export function loadData(): LoadResult {
     // Not JSON: reported below.
   }
   return { ok: false, raw }
+}
+
+export function loadData(): LoadResult {
+  const stored = readStored()
+  return typeof stored === 'string' ? { ok: true, data: emptyData() } : stored
 }
 
 export function saveData(data: AppData): boolean {

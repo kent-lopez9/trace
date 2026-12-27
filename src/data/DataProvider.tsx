@@ -1,8 +1,8 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { monthOf, toDateKey } from '../domain/dates'
 import type { AppData, Expense } from '../domain/types'
 import { Recovery } from '../screens/Recovery'
-import { emptyData, loadData, saveData, STORAGE_KEY } from './storage'
+import { emptyData, loadData, readStored, saveData, STORAGE_KEY, type LoadResult } from './storage'
 
 /** Every action returns false when the change could not be saved. */
 interface Actions {
@@ -54,11 +54,18 @@ function askToPersist() {
 
 export function DataProvider({ children }: { children: ReactNode }) {
   const [loaded, setLoaded] = useState(loadData)
+  // The same as `loaded`, readable by actions without waiting for a render.
+  const shown = useRef(loaded)
   const today = useToday()
 
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
-      if (event.key === STORAGE_KEY || event.key === null) setLoaded(loadData())
+      if (event.key !== STORAGE_KEY && event.key !== null) return
+      const stored = readStored()
+      // If storage was emptied, what is on screen is the only copy left, so keep it.
+      if (typeof stored === 'string') return
+      shown.current = stored
+      setLoaded(stored)
     }
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)
@@ -68,12 +75,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const store = (data: AppData) => {
       if (!saveData(data)) return false
       askToPersist()
-      setLoaded({ ok: true, data })
+      const result: LoadResult = { ok: true, data }
+      shown.current = result
+      setLoaded(result)
       return true
     }
     // Starts from what is stored now, so a save made in another tab isn't lost.
     const change = (edit: (data: AppData) => AppData) => {
-      const latest = loadData()
+      const stored = readStored()
+      if (stored === 'blocked') return false
+      const latest = stored === 'nothing' ? shown.current : stored
       return latest.ok && store(edit(latest.data))
     }
     return {

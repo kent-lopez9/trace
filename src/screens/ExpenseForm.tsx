@@ -56,10 +56,16 @@ export function ExpenseForm({ expense, onClose, onDelete }: Props) {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const finish = (done: boolean) => {
-    if (!done) return setErrors([SAVE_FAILED])
+  // Closing twice would go back two screens.
+  const close = () => {
+    if (finished.current) return
     finished.current = true
     onClose()
+  }
+
+  const finish = (done: boolean) => {
+    if (done) close()
+    else setErrors([SAVE_FAILED])
   }
 
   const submit = (event: FormEvent) => {
@@ -82,7 +88,7 @@ export function ExpenseForm({ expense, onClose, onDelete }: Props) {
       <form className="screen form" onSubmit={submit} noValidate>
         <div className="between">
           <h1 className="title">{expense ? 'Edit expense' : 'Add expense'}</h1>
-          <button type="button" className="icon-button" aria-label="Close" onClick={onClose}>
+          <button type="button" className="icon-button" aria-label="Close" onClick={close}>
             <Icon name="close" />
           </button>
         </div>

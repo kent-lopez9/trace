@@ -83,3 +83,26 @@ test('an edit is kept even if another tab deleted that expense', () => {
   act(() => void trace.current.saveExpense(lunch, 'gone'))
   expect(stored().expenses).toMatchObject([{ id: 'gone', amount: 15000 }])
 })
+
+test('if storage is emptied while Trace is open, the next save keeps what was on screen', () => {
+  saveData(appData({ name: 'Alex', expenses: [expense('2026-12-27', 99)] }))
+  const trace = start()
+  localStorage.clear()
+  act(() => void window.dispatchEvent(new StorageEvent('storage', { key: null })))
+  act(() => void trace.current.saveExpense(lunch))
+  expect(stored().name).toBe('Alex')
+  expect(stored().expenses.map((e) => e.amount)).toEqual([9900, 15000])
+})
+
+test('when storage cannot be read, nothing is written over it', () => {
+  saveData(appData({ name: 'Alex' }))
+  const trace = start()
+  const read = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+    throw new Error('blocked')
+  })
+  let saved = true
+  act(() => void (saved = trace.current.saveExpense(lunch)))
+  read.mockRestore()
+  expect(saved).toBe(false)
+  expect(stored()).toMatchObject({ name: 'Alex', expenses: [] })
+})

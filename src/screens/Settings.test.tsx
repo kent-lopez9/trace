@@ -98,7 +98,7 @@ test('a file that cannot be restored says why and changes nothing', async () => 
   await restore(JSON.stringify({ app: 'trace', data: { version: 2 } }))
   expect(
     await screen.findByText(
-      'This backup is from a newer version of Trace. Reload Trace, then try again.',
+      'This backup is from a newer version of Trace. Close Trace fully, open it again, then try again.',
     ),
   ).toBeInTheDocument()
   expect(stored()?.name).toBe('Alex')
@@ -120,4 +120,5 @@ test('explains how to add Trace to the home screen', async () => {
   render(<App />)
   await press(/Add to home screen/)
   expect(screen.getByText(/before you add expenses/)).toBeInTheDocument()
+  expect(screen.getByText(/Already added some\?/)).toBeInTheDocument()
 })

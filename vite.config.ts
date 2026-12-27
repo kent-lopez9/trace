@@ -10,7 +10,12 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'script-defer',
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Without these, a new version waits until every Trace window is closed.
+        skipWaiting: true,
+        clientsClaim: true,
+      },
       manifest: {
         name: 'Trace',
         short_name: 'Trace',

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { App } from '../App'
 import { loadData } from '../data/storage'
 import { monthOf, toDateKey } from '../domain/dates'
@@ -44,4 +44,24 @@ test('an unusable budget explains what to do', async () => {
   await click('Start using Trace')
   expect(screen.getByText('Enter an amount above zero, or skip for now.')).toBeInTheDocument()
   expect(stored()).toMatchObject({ onboarded: false })
+})
+
+test('in Safari on iPhone, says to install before starting', () => {
+  const agent = vi.spyOn(navigator, 'userAgent', 'get')
+  const advice = /Add Trace to your home screen first/
+  agent.mockReturnValue('Mozilla/5.0 (Linux; Android 16) Chrome/140')
+  const { unmount } = render(<App />)
+  expect(screen.queryByText(advice)).not.toBeInTheDocument()
+  unmount()
+  agent.mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) Safari')
+  const safari = render(<App />)
+  expect(screen.getByText(advice)).toBeInTheDocument()
+  safari.unmount()
+  window.matchMedia = ((query: string) => ({
+    matches: query === '(display-mode: standalone)',
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  })) as unknown as typeof window.matchMedia
+  render(<App />)
+  expect(screen.queryByText(advice)).not.toBeInTheDocument()
 })

@@ -6,6 +6,15 @@ import { parsePesos } from '../domain/money'
 
 export const NAME_LIMIT = 30
 
+/** On iPhone and iPad the home screen app doesn't share data with Safari. */
+function shouldInstallFirst(): boolean {
+  const apple =
+    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    // iPads present themselves as Macs, but Macs have no touch screen.
+    (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1)
+  return apple && !window.matchMedia('(display-mode: standalone)').matches
+}
+
 export function Welcome() {
   const { setBudget, updateProfile } = useTrace()
   const [step, setStep] = useState(0)
@@ -51,6 +60,12 @@ export function Welcome() {
         {step === 0 && (
           <>
             <p>Set a monthly budget, add what you spend, and see where you stand.</p>
+            {shouldInstallFirst() && (
+              <p className="install-note">
+                Add Trace to your home screen first: tap Share, then Add to Home Screen. The app
+                there keeps its own data.
+              </p>
+            )}
             <svg className="ring" viewBox="0 0 220 220" aria-hidden="true">
               <circle cx="110" cy="110" r="82" stroke="#2a5c47" />
               <circle
