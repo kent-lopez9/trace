@@ -9,7 +9,9 @@ import { ExpenseForm } from './screens/ExpenseForm'
 import { History } from './screens/History'
 import { Home } from './screens/Home'
 import { Insights, type InsightsView } from './screens/Insights'
+import { Settings } from './screens/Settings'
 import { Welcome } from './screens/Welcome'
+import { useTheme } from './theme'
 
 const TABS: readonly string[] = ['home', 'history', 'insights', 'settings']
 const TOAST_MS = 6000
@@ -22,6 +24,8 @@ function Shell() {
   const [insights, setInsights] = useState<InsightsView>({ kind: 'month', anchor: null })
   const [deleted, setDeleted] = useState<Expense | null>(null)
   const [undoFailed, setUndoFailed] = useState(false)
+
+  useTheme(data.theme, !data.onboarded)
 
   useEffect(() => window.scrollTo(0, 0), [route])
 
@@ -68,6 +72,7 @@ function Shell() {
         {tab === 'home' && <Home />}
         {tab === 'history' && <History month={historyMonth} onMonth={setHistoryMonth} />}
         {tab === 'insights' && <Insights view={insights} onView={setInsights} />}
+        {tab === 'settings' && <Settings />}
       </main>
       <div aria-live="polite">
         {deleted && (

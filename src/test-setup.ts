@@ -12,6 +12,11 @@ beforeEach(() => {
   })) as unknown as typeof window.matchMedia
 })
 
+// jsdom doesn't open modal dialogs.
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+  this.open = true
+}
+
 afterEach(() => {
   cleanup()
   vi.useRealTimers()

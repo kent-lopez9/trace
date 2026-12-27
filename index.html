@@ -6,6 +6,16 @@
     <meta name="description" content="Know what you have left this month." />
     <meta name="theme-color" content="#F7F7F2" />
     <link rel="icon" href="./logo.svg" type="image/svg+xml" />
+    <script>
+      // Sets light or dark before anything is drawn, so the app never flashes the wrong one.
+      try {
+        var theme = JSON.parse(localStorage.getItem('trace-data') || '{}').theme
+      } catch (e) {}
+      if (theme !== 'light' && theme !== 'dark') {
+        theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+      }
+      document.documentElement.dataset.theme = theme
+    </script>
     <title>Trace</title>
   </head>
   <body>
