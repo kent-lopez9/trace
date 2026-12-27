@@ -8,6 +8,7 @@ import { go, leave, redirect, useRoute } from './route'
 import { ExpenseForm } from './screens/ExpenseForm'
 import { History } from './screens/History'
 import { Home } from './screens/Home'
+import { Insights, type InsightsView } from './screens/Insights'
 import { Welcome } from './screens/Welcome'
 
 const TABS: readonly string[] = ['home', 'history', 'insights', 'settings']
@@ -18,6 +19,7 @@ function Shell() {
   const route = useRoute()
   // Kept here so a month stays put while one of its expenses is edited.
   const [historyMonth, setHistoryMonth] = useState<string | null>(null)
+  const [insights, setInsights] = useState<InsightsView>({ kind: 'month', anchor: null })
   const [deleted, setDeleted] = useState<Expense | null>(null)
   const [undoFailed, setUndoFailed] = useState(false)
 
@@ -65,6 +67,7 @@ function Shell() {
       <main className="screen">
         {tab === 'home' && <Home />}
         {tab === 'history' && <History month={historyMonth} onMonth={setHistoryMonth} />}
+        {tab === 'insights' && <Insights view={insights} onView={setInsights} />}
       </main>
       <div aria-live="polite">
         {deleted && (
