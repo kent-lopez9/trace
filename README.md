@@ -19,7 +19,7 @@ npx playwright install chromium
 npm run e2e
 ```
 
-## Test site
+## Test site on GitHub Pages
 
 Every change to `main` is tested and then published to `/trace/test/` on GitHub Pages. The test site is called "Trace Test" and keeps its own expenses, apart from the real app.
 
@@ -34,6 +34,32 @@ Check the published one:
 ```bash
 TRACE_SITE=test TRACE_URL=https://<account>.github.io/trace/test/ npm run e2e
 ```
+
+## Test site on Cloudflare
+
+A second copy of "Trace Test", published by hand from your computer to a free Cloudflare account. It is separate from the GitHub Pages one: pushing to `main` does not update it, and each keeps its own expenses. The settings are in `wrangler.jsonc`.
+
+Sign in once:
+
+```bash
+npx wrangler@4.177.0 login
+```
+
+Publish it, or update it later:
+
+```bash
+npm test
+TRACE_SITE=test npm run e2e
+npx wrangler@4.177.0 deploy
+```
+
+The second command also builds the test version, and the third uploads it and prints its address. Stop if a test fails. Check the published one:
+
+```bash
+TRACE_SITE=test TRACE_URL=https://trace-test.<your-subdomain>.workers.dev/ npm run e2e
+```
+
+Phones that already have it installed pick up the new version the next time or two they open it online.
 
 ## Install it on a phone
 

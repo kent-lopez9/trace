@@ -1,0 +1,12 @@
+// Publishes the test site ("Trace Test") to Cloudflare. The real app is not published from here.
+{
+  "name": "trace-test",
+  "compatibility_date": "2026-12-22",
+  // Made by `TRACE_SITE=test npm run build`. Cloudflare serves it at the top of its own address and,
+  // by default, makes browsers check for a new version every time, so updates reach installed phones.
+  "assets": { "directory": "./_site/trace/test" },
+  "workers_dev": true,
+  // One public address only, with no extra address per upload.
+  "preview_urls": false,
+  "send_metrics": false
+}
