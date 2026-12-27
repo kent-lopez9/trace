@@ -77,3 +77,9 @@ test('unreadable data is kept until starting fresh is confirmed', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Erase and start fresh' }))
   expect(screen.getByText('App is open')).toBeInTheDocument()
 })
+
+test('an edit is kept even if another tab deleted that expense', () => {
+  const trace = start()
+  act(() => void trace.current.saveExpense(lunch, 'gone'))
+  expect(stored().expenses).toMatchObject([{ id: 'gone', amount: 15000 }])
+})

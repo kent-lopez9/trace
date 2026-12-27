@@ -80,9 +80,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       saveExpense: (expense, id) =>
         change((data) => ({
           ...data,
-          expenses: id
+          expenses: data.expenses.some((e) => e.id === id)
             ? data.expenses.map((e) => (e.id === id ? { ...e, ...expense } : e))
-            : [...data.expenses, { ...expense, id: newId(), createdAt: Date.now() }],
+            : [...data.expenses, { ...expense, id: id ?? newId(), createdAt: Date.now() }],
         })),
       deleteExpense: (id) =>
         change((data) => ({ ...data, expenses: data.expenses.filter((e) => e.id !== id) })),

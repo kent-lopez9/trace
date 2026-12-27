@@ -1,7 +1,11 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test } from 'vitest'
+import { beforeEach, expect, test } from 'vitest'
 import { App } from './App'
+import { saveData } from './data/storage'
+import { appData } from './test-data'
+
+beforeEach(() => void saveData(appData()))
 
 test('the bottom bar offers every screen and starts on Home', () => {
   render(<App />)
