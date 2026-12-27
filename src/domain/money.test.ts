@@ -7,6 +7,7 @@ test.each([
   ['1,234.50', 123450],
   ['9999999.99', 999999999],
   ['5.', 500],
+  ['₱20,000', 2000000],
 ])('reads %s as centavos', (text, centavos) => {
   expect(parsePesos(text)).toBe(centavos)
 })
