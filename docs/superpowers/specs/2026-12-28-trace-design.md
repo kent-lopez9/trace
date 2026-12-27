@@ -1,6 +1,6 @@
 # Trace: design
 
-Status: the first six screens are approved. The additions (logo, name, feedback, dark mode, day/week views) are waiting for approval.
+Status: approved 2026-12-28, including the additions (logo, name, feedback, dark mode, day/week views).
 
 Pictures: [first six screens](../../mockups/trace-screens.html), [additions](../../mockups/trace-additions.html). The additions page wins where they differ.
 
@@ -127,7 +127,7 @@ Direction chosen by the owner from a reference image: modern, clean, deep green 
 
 ## Logo
 
-Three options are drawn on the additions page: A the trail, B the budget ring, C the bar. Claude recommends A. The choice is the owner's. The chosen logo becomes the home-screen icon and appears on the first-open screens.
+The owner chose option C, the bar: a bold T whose top is part filled, like the budget bar. It is drawn on the additions page. It becomes the home-screen icon and appears on the first-open screens.
 
 ## Technology (proposed)
 
