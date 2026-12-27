@@ -177,3 +177,15 @@ test('tapping Close twice goes back only one screen', async ({ page }) => {
   await page.waitForTimeout(200)
   expect(new URL(page.url()).hash).toBe('#/insights')
 })
+
+test('keypad keys look like keys, and Save fits on a small iPhone', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 })
+  await start(page)
+  await page.getByRole('button', { name: 'Add expense' }).click()
+  for (const name of ['1', '0', 'Decimal point', 'Delete last digit']) {
+    const key = page.getByRole('button', { name, exact: true })
+    await expect(key).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    expect((await key.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  }
+  await expect(page.getByRole('button', { name: 'Save expense' })).toBeInViewport({ ratio: 1 })
+})

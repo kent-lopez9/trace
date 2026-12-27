@@ -50,7 +50,7 @@ A bottom bar holds Home, History, a central Add button, Insights and Settings.
 - With no budget set, the card asks for one. Expenses can still be added.
 
 **Add / edit expense**
-- Amount on a built-in number pad, category, date (today by default), optional note.
+- Amount on a built-in number pad with a rounded key for each number (option A on the [keypad page](../../mockups/trace-keypad.html)), category, date (today by default), optional note.
 - Save stays usable; pressing it with no amount or category explains what is missing.
 
 **History**
