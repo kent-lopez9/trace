@@ -1,12 +1,19 @@
-// Publishes the test site ("Trace Test") to Cloudflare. The real app is not published from here.
+// Publishes Trace to Cloudflare. `--env=""` is the real app, `--env test` is "Trace Test".
+// By default Cloudflare makes browsers check for a new version every time, so updates reach installed phones.
 {
-  "name": "trace-test",
+  "name": "trace",
   "compatibility_date": "2026-12-22",
-  // Made by `TRACE_SITE=test npm run build`. Cloudflare serves it at the top of its own address and,
-  // by default, makes browsers check for a new version every time, so updates reach installed phones.
-  "assets": { "directory": "./_site/trace/test" },
+  // Made by `npm run build`.
+  "assets": { "directory": "./dist" },
   "workers_dev": true,
-  // One public address only, with no extra address per upload.
+  // One public address each, with no extra address per upload.
   "preview_urls": false,
-  "send_metrics": false
+  "send_metrics": false,
+  "env": {
+    "test": {
+      "name": "trace-test",
+      // Made by `TRACE_SITE=test npm run build`.
+      "assets": { "directory": "./_site/trace/test" }
+    }
+  }
 }

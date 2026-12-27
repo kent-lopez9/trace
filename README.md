@@ -35,9 +35,12 @@ Check the published one:
 TRACE_SITE=test TRACE_URL=https://<account>.github.io/trace/test/ npm run e2e
 ```
 
-## Test site on Cloudflare
+## Publish to Cloudflare
 
-A second copy of "Trace Test", at https://trace-test.kent-lopez.workers.dev/. It is published by hand from your computer to a free Cloudflare account. It is separate from the GitHub Pages one: pushing to `main` does not update it, and each keeps its own expenses. The settings are in `wrangler.jsonc`.
+Two sites, published by hand from your computer to a free Cloudflare account. Pushing to `main` does not update them. Each keeps its own expenses, apart from each other and from the GitHub Pages one. The settings are in `wrangler.jsonc`.
+
+- **Trace**, the real app: https://trace.kent-lopez.workers.dev/
+- **Trace Test**, for trying changes first: https://trace-test.kent-lopez.workers.dev/
 
 Sign in once. This asks only for the access it needs, and you approve it in the browser:
 
@@ -45,18 +48,27 @@ Sign in once. This asks only for the access it needs, and you approve it in the 
 npx wrangler@4.177.0 login --device --scopes account:read user:read workers:write workers_scripts:write
 ```
 
-Publish it, or update it later:
+Publish or update Trace Test:
 
 ```bash
 npm test
 TRACE_SITE=test npm run e2e
-npx wrangler@4.177.0 deploy
+npx wrangler@4.177.0 deploy --env test
 ```
 
-The second command also builds the test version, and the third uploads it and prints its address. Stop if a test fails. Check the published one:
+Publish or update the real Trace:
+
+```bash
+npm test
+npm run e2e
+npx wrangler@4.177.0 deploy --env=""
+```
+
+The `e2e` command also builds the version that `deploy` uploads. Stop if a test fails. Check the published sites:
 
 ```bash
 TRACE_SITE=test TRACE_URL=https://trace-test.kent-lopez.workers.dev/ npm run e2e
+TRACE_URL=https://trace.kent-lopez.workers.dev/ npm run e2e
 ```
 
 If signing in or uploading times out, try another internet connection.
