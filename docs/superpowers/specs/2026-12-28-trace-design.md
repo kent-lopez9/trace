@@ -74,7 +74,7 @@ A bottom bar holds Home, History, a central Add button, Insights and Settings.
 - Questions (proposed): star rating (required), "What's working well?", "What should be better?", and an optional contact.
 - The form does not require sign-in or collect email addresses automatically.
 - Trace sends nothing itself: no name, budget or expenses. Opening the form needs internet.
-- The form link is still to be created.
+- The form is live. Its link is in `src/config.ts`.
 
 ## Rules (proposed)
 

@@ -30,4 +30,4 @@ npm run e2e
 
 ## Feedback form
 
-Put your Google Form link in `src/config.ts`. "Send feedback" then appears in Settings.
+"Send feedback" in Settings opens the Google Form set in `src/config.ts`. Leave it empty to hide the button.

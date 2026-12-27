@@ -189,3 +189,12 @@ test('keypad keys look like keys, and Save fits on a small iPhone', async ({ pag
   }
   await expect(page.getByRole('button', { name: 'Save expense' })).toBeInViewport({ ratio: 1 })
 })
+
+test('Settings links to the feedback form', async ({ page }) => {
+  await start(page)
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await expect(page.getByRole('link', { name: /Send feedback/ })).toHaveAttribute(
+    'href',
+    /^https:\/\/docs\.google\.com\/forms\/d\/e\/[\w-]+\/viewform$/,
+  )
+})
