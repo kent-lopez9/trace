@@ -7,7 +7,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 const TEST_SITE = process.env.TRACE_SITE === 'test'
 const NAME = TEST_SITE ? 'Trace Test' : 'Trace'
-const BUILD = TEST_SITE ? '_site/trace/test' : 'dist'
+const BUILD = TEST_SITE ? '_site/trace/test' : 'dist/app'
 
 async function start(page: Page) {
   await page.goto('./')

@@ -39,7 +39,7 @@ TRACE_SITE=test TRACE_URL=https://<account>.github.io/trace/test/ npm run e2e
 
 Two sites, published by hand from your computer to a free Cloudflare account. Pushing to `main` does not update them. Each keeps its own expenses, apart from each other and from the GitHub Pages one. The settings are in `wrangler.jsonc`.
 
-- **Trace**, the real app: https://trace.kent-lopez.workers.dev/
+- **Trace**: https://trace.kent-lopez.workers.dev/ is the promotion page, and the app is at https://trace.kent-lopez.workers.dev/app/
 - **Trace Test**, for trying changes first: https://trace-test.kent-lopez.workers.dev/
 
 Sign in once. This asks only for the access it needs, and you approve it in the browser:
@@ -64,11 +64,13 @@ npm run e2e
 npx wrangler@4.177.0 deploy --env=""
 ```
 
+The promotion page is `site/index.html`. The app used to be at the main address, so `site/sw.js` moves phones that opened it there over to `/app/`. Keep that file.
+
 The `e2e` command also builds the version that `deploy` uploads. Stop if a test fails. Check the published sites:
 
 ```bash
 TRACE_SITE=test TRACE_URL=https://trace-test.kent-lopez.workers.dev/ npm run e2e
-TRACE_URL=https://trace.kent-lopez.workers.dev/ npm run e2e
+TRACE_URL=https://trace.kent-lopez.workers.dev/app/ npm run e2e
 ```
 
 If signing in or uploading times out, try another internet connection.

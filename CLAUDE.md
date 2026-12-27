@@ -24,6 +24,7 @@ React, TypeScript, Vite, vite-plugin-pwa, Vitest, Playwright. No server.
 - `src/domain`: money, date and budget rules. Pure functions, no React.
 - `src/data`: saving, backup and shared state.
 - `src/screens`, `src/components`: what people see. No calculations here.
+- `site`: the promotion page at the main address. The real build puts the app in `/app/` beside it.
 
 ## Hard constraints
 - Store amounts as whole centavos, never decimals.

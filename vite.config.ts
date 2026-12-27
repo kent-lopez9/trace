@@ -1,3 +1,4 @@
+import { cp, rm } from 'node:fs/promises'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
@@ -17,14 +18,22 @@ const testPage = {
       .replace('</head>', '  <meta name="robots" content="noindex" />\n  </head>'),
 }
 
+/** Puts the promotion page at the main address, with the app in /app/ beside it. */
+const promotionPage = {
+  name: 'trace-promotion-page',
+  apply: 'build' as const,
+  buildStart: () => rm('dist', { recursive: true, force: true }),
+  closeBundle: () => cp('site', 'dist', { recursive: true }),
+}
+
 export default defineConfig({
   // Relative paths let Trace run from a subfolder of any host.
   base: './',
   define: { __TEST_SITE__: JSON.stringify(testSite) },
-  build: { outDir: testSite ? '_site/trace/test' : 'dist', emptyOutDir: true },
+  build: { outDir: testSite ? '_site/trace/test' : 'dist/app', emptyOutDir: true },
   plugins: [
     react(),
-    testSite && testPage,
+    testSite ? testPage : promotionPage,
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'script-defer',
