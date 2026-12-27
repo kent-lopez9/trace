@@ -37,12 +37,12 @@ TRACE_SITE=test TRACE_URL=https://<account>.github.io/trace/test/ npm run e2e
 
 ## Test site on Cloudflare
 
-A second copy of "Trace Test", published by hand from your computer to a free Cloudflare account. It is separate from the GitHub Pages one: pushing to `main` does not update it, and each keeps its own expenses. The settings are in `wrangler.jsonc`.
+A second copy of "Trace Test", at https://trace-test.kent-lopez.workers.dev/. It is published by hand from your computer to a free Cloudflare account. It is separate from the GitHub Pages one: pushing to `main` does not update it, and each keeps its own expenses. The settings are in `wrangler.jsonc`.
 
-Sign in once:
+Sign in once. This asks only for the access it needs, and you approve it in the browser:
 
 ```bash
-npx wrangler@4.177.0 login
+npx wrangler@4.177.0 login --device --scopes account:read user:read workers:write workers_scripts:write
 ```
 
 Publish it, or update it later:
@@ -56,8 +56,10 @@ npx wrangler@4.177.0 deploy
 The second command also builds the test version, and the third uploads it and prints its address. Stop if a test fails. Check the published one:
 
 ```bash
-TRACE_SITE=test TRACE_URL=https://trace-test.<your-subdomain>.workers.dev/ npm run e2e
+TRACE_SITE=test TRACE_URL=https://trace-test.kent-lopez.workers.dev/ npm run e2e
 ```
+
+If signing in or uploading times out, try another internet connection.
 
 Phones that already have it installed pick up the new version the next time or two they open it online.
 
