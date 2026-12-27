@@ -119,7 +119,7 @@ Direction chosen by the owner from a reference image: modern, clean, deep green 
 | Red | `#B3243C` | Over budget |
 
 - Careful and Over budget labels sit on a pale tint so they stay readable on the green card.
-- Typeface: Figtree, bundled for offline use. Confirm it has the peso sign, or choose one that does.
+- Typeface: Plus Jakarta Sans, bundled for offline use. Figtree, used in the mockups, has no peso sign.
 - Chart categories are always labelled with names and amounts, never by colour alone.
 - Status is always written in words, never shown by colour alone.
 - Touch targets are at least 44px. Reduced motion and phone safe areas are respected.
