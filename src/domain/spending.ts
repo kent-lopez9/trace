@@ -17,6 +17,11 @@ export function shareId(expenseId: string): string {
   return `share-${expenseId}`
 }
 
+/** How much of this spending came from groups, in centavos. */
+export function fromGroups(spending: SpendingEntry[]): number {
+  return spending.reduce((total, e) => (e.share ? total + e.amount : total), 0)
+}
+
 /** Everything the owner spent. Payments are left out: paying someone back isn't new spending. */
 export function spendingOf(expenses: Expense[], groups: Group[]): SpendingEntry[] {
   // A share can also have a copy among personal expenses, kept when its group was deleted. While

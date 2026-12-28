@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import type { Group, GroupExpense } from './groups'
-import { shareId, spendingOf } from './spending'
+import { newestFirst, summarizePeriod } from './periods'
+import { fromGroups, shareId, spendingOf } from './spending'
 import type { Expense } from './types'
 
 const lunch: Expense = {
@@ -96,4 +97,19 @@ test('a kept copy is not counted when the live share is zero', () => {
 test('a kept copy counts once its group expense is gone', () => {
   const copy: Expense = { ...lunch, id: shareId('dinner') }
   expect(spendingOf([copy], [trip()])).toEqual([copy])
+})
+
+test('the total from groups adds up your shares and nothing else', () => {
+  const uneven = { ...dinner, id: 'fruit', amount: 10001, payers: [{ memberId: 'ana', amount: 10001 }] }
+  // ₱200 and ₱20.01: the leftover centavo goes to the first person listed.
+  expect(fromGroups(spendingOf([lunch], [trip(dinner, uneven)]))).toBe(22001)
+  expect(fromGroups([lunch])).toBe(0)
+  expect(fromGroups([])).toBe(0)
+})
+
+test('sorting and summarizing keep the share details', () => {
+  const spending = spendingOf([lunch], [trip(dinner)])
+  expect(newestFirst(spending).map((e) => e.share?.total)).toEqual([undefined, 100000])
+  const month = summarizePeriod(spending, 'month', '2026-12-29', '2026-12-29')
+  expect(month.expenses.map((e) => e.share?.groupId)).toEqual([undefined, 'trip'])
 })

@@ -2,11 +2,11 @@ import { ExpenseRow } from '../components/ExpenseRow'
 import { Header } from '../components/Header'
 import { Stepper } from '../components/Stepper'
 import { useTrace } from '../data/DataProvider'
+import { useSpending } from '../data/GroupsProvider'
 import { addMonths, monthOf } from '../domain/dates'
 import { formatPesos } from '../domain/money'
 import { summarizePeriod } from '../domain/periods'
 import { dayLabel, monthLabel } from '../format'
-import { go } from '../route'
 
 interface Props {
   /** The month being viewed, or null for the current one. */
@@ -15,10 +15,11 @@ interface Props {
 }
 
 export function History({ month: chosen, onMonth }: Props) {
-  const { data, today } = useTrace()
+  const { today } = useTrace()
+  const spending = useSpending()
   const thisMonth = monthOf(today)
   const month = chosen ?? thisMonth
-  const { byDay, expenses } = summarizePeriod(data.expenses, 'month', `${month}-01`, today)
+  const { byDay, expenses } = summarizePeriod(spending, 'month', `${month}-01`, today)
   const move = (by: number) => {
     const next = addMonths(month, by)
     onMonth(next >= thisMonth ? null : next)
@@ -46,7 +47,7 @@ export function History({ month: chosen, onMonth }: Props) {
               {expenses
                 .filter((e) => e.date === day.date)
                 .map((e) => (
-                  <ExpenseRow key={e.id} expense={e} onClick={() => go(`edit/${e.id}`)} />
+                  <ExpenseRow key={e.id} expense={e} />
                 ))}
             </ul>
           </section>

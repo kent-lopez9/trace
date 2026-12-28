@@ -1,14 +1,14 @@
 # Progress: Trace groups
 
-**Now:** M1, T4 (your share on Home, History and Insights)
-**Next:** check all of M1, then the owner tries it
+**Now:** M1 is done. The owner is trying it
+**Next:** M2, T5 (fewest payments) and T6 (several payers and the other splits)
 **Branch:** `group-splitting`, from GitHub's `main` at `138650f`
 **Last updated:** 2026-12-29
 
 [Scope](superpowers/specs/2026-12-29-trace-groups-design.md) · [Plan](superpowers/plans/2026-12-29-trace-groups.md) · [Mockups](mockups/trace-groups.html)
 
 ## Milestones
-- [ ] M1: a simple group works from start to finish (T1-T4). T1 to T3 passed 2026-12-29
+- [x] M1: a simple group works from start to finish, checked 2026-12-29
 - [ ] M2: every way to split and settle (T5-T8)
 - [ ] M3: proof, then ready for Trace Test (T9-T11)
 

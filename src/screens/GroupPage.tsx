@@ -5,10 +5,11 @@ import { useTrace } from '../data/DataProvider'
 import { explain, unitBalances, type Unit } from '../domain/balances'
 import { OWNER_ID, type Group } from '../domain/groups'
 import { formatPesos } from '../domain/money'
+import { newestFirst } from '../domain/periods'
 import { categoryLabel } from '../domain/types'
 import { dayLabel } from '../format'
 import { go, leave } from '../route'
-import { balanceWords, newestExpenses, payerWords, peopleCount, unitName } from './groupWords'
+import { balanceWords, payerWords, peopleCount, unitName } from './groupWords'
 
 function BalanceCard({ group, unit }: { group: Group; unit: Unit }) {
   const { balance, paid, shares, sent, received } = explain(group, unit.id)
@@ -88,7 +89,7 @@ export function GroupPage({ group }: { group: Group }) {
       {group.expenses.length > 0 ? (
         <>
           <ul className="panel" aria-label="Expenses">
-            {newestExpenses(group.expenses).map((expense) => (
+            {newestFirst(group.expenses).map((expense) => (
               <Row
                 key={expense.id}
                 icon={expense.category}

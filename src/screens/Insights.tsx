@@ -5,6 +5,7 @@ import { Header } from '../components/Header'
 import { Segmented } from '../components/Segmented'
 import { Stepper } from '../components/Stepper'
 import { useTrace } from '../data/DataProvider'
+import { useSpending } from '../data/GroupsProvider'
 import { monthOf } from '../domain/dates'
 import { formatPesos } from '../domain/money'
 import {
@@ -15,9 +16,9 @@ import {
   type PeriodKind,
   type PeriodSummary,
 } from '../domain/periods'
+import { fromGroups } from '../domain/spending'
 import { categoryLabel } from '../domain/types'
 import { dayLabel, monthLabel, shortDate, shortMonth, shortWeekday } from '../format'
-import { go } from '../route'
 
 const KINDS = [
   { value: 'day', label: 'Day' },
@@ -55,11 +56,13 @@ function CategoryList({ parts }: { parts: PeriodSummary['byCategory'] }) {
 }
 
 export function Insights({ view, onView }: Props) {
-  const { data, today } = useTrace()
+  const { today } = useTrace()
+  const spending = useSpending()
   const { kind } = view
   const anchor = view.anchor ?? today
-  const period = summarizePeriod(data.expenses, kind, anchor, today)
+  const period = summarizePeriod(spending, kind, anchor, today)
   const empty = period.total === 0
+  const shared = fromGroups(period.expenses)
 
   const show = (nextKind: PeriodKind, date: string) =>
     onView({ kind: nextKind, anchor: isLatestPeriod(nextKind, date, today) ? null : date })
@@ -95,7 +98,7 @@ export function Insights({ view, onView }: Props) {
             {kind === 'week'
               ? `About ${formatPesos(period.average)} a day`
               : `Your daily average ${monthOf(anchor) === monthOf(today) ? 'this' : 'that'} month is ${formatPesos(
-                  summarizePeriod(data.expenses, 'month', anchor, today).average,
+                  summarizePeriod(spending, 'month', anchor, today).average,
                 )}`}
           </span>
         </section>
@@ -108,7 +111,7 @@ export function Insights({ view, onView }: Props) {
           <h2 className="section">Expenses</h2>
           <ul className="panel">
             {period.expenses.map((e) => (
-              <ExpenseRow key={e.id} expense={e} onClick={() => go(`edit/${e.id}`)} />
+              <ExpenseRow key={e.id} expense={e} />
             ))}
           </ul>
         </>
@@ -137,11 +140,18 @@ export function Insights({ view, onView }: Props) {
         </div>
       )}
 
+      {kind === 'month' && shared > 0 && (
+        <div className="per-day between">
+          <span>From groups, already included</span>
+          <strong>{formatPesos(shared)}</strong>
+        </div>
+      )}
+
       {kind === 'month' && (
         <>
           <h2 className="section">Monthly spending</h2>
           <Bars
-            bars={monthlyTotals(data.expenses, monthOf(anchor), MONTHS_COMPARED).map((m) => ({
+            bars={monthlyTotals(spending, monthOf(anchor), MONTHS_COMPARED).map((m) => ({
               key: m.month,
               label: shortMonth(m.month),
               description: `${monthLabel(m.month, today)}, ${formatPesos(m.total)}`,

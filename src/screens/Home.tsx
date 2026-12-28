@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from 'react'
 import { ExpenseRow } from '../components/ExpenseRow'
 import { Header } from '../components/Header'
+import { GROUPS_PROBLEMS } from '../copy'
 import { useTrace } from '../data/DataProvider'
+import { useGroups, useSpending } from '../data/GroupsProvider'
 import { summarizeBudget, type BudgetSummary, type Status } from '../domain/budget'
 import { formatPesos } from '../domain/money'
 import { newestFirst } from '../domain/periods'
@@ -57,12 +59,25 @@ function BudgetCard({ budget, spent, left, status }: BudgetSummary) {
 
 export function Home() {
   const { data, today } = useTrace()
+  const { state: groupsState } = useGroups()
+  const spending = useSpending()
   const hour = useSyncExternalStore(onReturn, () => new Date().getHours())
-  const summary = summarizeBudget(data, today)
-  const recent = newestFirst(data.expenses).slice(0, 5)
+  const summary = summarizeBudget({ ...data, expenses: spending }, today)
+  const recent = newestFirst(spending).slice(0, 5)
   return (
     <>
       <Header title={greeting(hour, data.name)} detail={longDay(today)} />
+      {groupsState !== 'ok' && (
+        <section className="panel roomy dialog-body">
+          <div>
+            <strong>{GROUPS_PROBLEMS[groupsState].title}</strong>
+            <p className="muted">Your share of group expenses isn't being counted.</p>
+          </div>
+          <button type="button" className="mini" onClick={() => go('groups')}>
+            Open Groups
+          </button>
+        </section>
+      )}
       <BudgetCard {...summary} />
       {summary.perDay !== null && (
         <div className="per-day between">
@@ -81,7 +96,7 @@ export function Home() {
       {recent.length > 0 ? (
         <ul className="panel">
           {recent.map((e) => (
-            <ExpenseRow key={e.id} expense={e} today={today} onClick={() => go(`edit/${e.id}`)} />
+            <ExpenseRow key={e.id} expense={e} today={today} />
           ))}
         </ul>
       ) : (

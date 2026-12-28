@@ -118,7 +118,3 @@ export function lastCategory(group: Group): CategoryId {
   )
   return last?.category ?? 'food'
 }
-
-export function newestExpenses(expenses: GroupExpense[]): GroupExpense[] {
-  return [...expenses].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt)
-}

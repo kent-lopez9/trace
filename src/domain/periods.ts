@@ -4,19 +4,19 @@ import { CATEGORIES, type CategoryId, type Expense } from './types'
 
 export type PeriodKind = 'day' | 'week' | 'month'
 
-export interface PeriodSummary {
+export interface PeriodSummary<T extends Expense = Expense> {
   start: string
   end: string
   total: number
   average: number
   byCategory: { id: CategoryId; total: number }[]
   byDay: { date: string; total: number }[]
-  expenses: Expense[]
+  expenses: T[]
 }
 
 const sum = (list: Expense[]) => list.reduce((total, e) => total + e.amount, 0)
 
-export function newestFirst(expenses: Expense[]): Expense[] {
+export function newestFirst<T extends Pick<Expense, 'date' | 'createdAt'>>(expenses: T[]): T[] {
   return [...expenses].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt)
 }
 
@@ -30,12 +30,12 @@ function bounds(kind: PeriodKind, anchor: string): { start: string; end: string 
   return { start: `${month}-01`, end: `${month}-${daysInMonth(month)}` }
 }
 
-export function summarizePeriod(
-  all: Expense[],
+export function summarizePeriod<T extends Expense>(
+  all: T[],
   kind: PeriodKind,
   anchor: string,
   today: string,
-): PeriodSummary {
+): PeriodSummary<T> {
   const { start, end } = bounds(kind, anchor)
   const expenses = newestFirst(all.filter((e) => e.date >= start && e.date <= end))
   const byDay: PeriodSummary['byDay'] = []
