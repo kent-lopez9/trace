@@ -15,6 +15,10 @@ button:disabled { cursor: default; }
 .header { min-height: 44px; }
 .header > div { min-width: 0; }
 .header .logo { flex: none; }
+.header-end { flex: none; display: flex; align-items: center; gap: 4px; }
+.header-end .icon-button { margin: 0; }
+.group-header { display: flex; align-items: center; gap: 4px; }
+.group-header .icon-button { flex: none; margin: 0 0 0 -12px; }
 .title { font-size: 1.375rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 .muted { color: var(--muted); font-size: .8125rem; }
 .icon { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -26,6 +30,7 @@ button:disabled { cursor: default; }
 .tip { margin-top: 16px; text-align: center; }
 .empty { padding: 28px 12px; text-align: center; color: var(--muted); }
 .error { color: var(--error); font-size: .875rem; font-weight: 600; }
+.error, .card, .dialog p, .expense-text .muted { overflow-wrap: anywhere; }
 .text-button { min-height: 44px; padding: 0 8px; margin-right: -8px; color: var(--muted); font-size: .875rem; font-weight: 600; }
 
 .logo-tile { fill: #12402f; }
@@ -47,6 +52,8 @@ button:disabled { cursor: default; }
 
 .card { margin-top: 16px; padding: 18px; border-radius: 24px; background: var(--card); color: var(--on-card-soft); font-size: .875rem; }
 .big { color: var(--on-card); font-size: clamp(1.875rem, 11vw, 2.625rem); font-weight: 700; line-height: 1.3; letter-spacing: -.02em; overflow-wrap: anywhere; }
+/* Shrinks an amount to fit one line of a card: 76px is the space around it. */
+.big.fit { white-space: nowrap; font-size: min(clamp(1.875rem, 11vw, 2.625rem), (min(100vw, 480px) - 76px) / var(--length) / .58); }
 .pill { padding: 4px 12px; border-radius: 20px; background: var(--mint); color: var(--on-mint); font-size: .8125rem; font-weight: 700; white-space: nowrap; }
 .pill.careful { background: var(--careful-bg); color: var(--careful); }
 .pill.over { background: var(--over-bg); color: var(--over); }
@@ -59,6 +66,12 @@ button:disabled { cursor: default; }
 .expense { width: 100%; min-height: 60px; padding: 9px 0; display: flex; align-items: center; gap: 12px; text-align: left; }
 .expense-text { flex: 1; min-width: 0; }
 .expense-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.expense-title.wrap { white-space: normal; overflow-wrap: anywhere; }
+/* On a narrow phone a large amount moves under a long name instead of squeezing it. */
+.expense:has(.wrap) { flex-wrap: wrap; row-gap: 0; }
+.expense:has(.wrap) .expense-text { flex-basis: 100px; }
+.expense:has(.wrap) .expense-amount { margin-left: auto; }
+.group-list { margin: 16px 0 12px; }
 .expense-amount { text-align: right; font-weight: 700; white-space: nowrap; }
 .expense-amount .muted { font-weight: 400; }
 .expense .muted, .expense-amount .muted { display: block; }
@@ -89,7 +102,7 @@ button:disabled { cursor: default; }
 .bar.on .bar-fill { background: var(--bar-on); }
 
 .form { min-height: 100dvh; padding-bottom: calc(20px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
-.icon-button { width: 44px; height: 44px; margin-right: -10px; display: grid; place-items: center; }
+.icon-button { width: 44px; height: 44px; flex: none; margin-right: -10px; display: grid; place-items: center; }
 .amount { margin: 6px 0 10px; text-align: center; font-size: clamp(2rem, 13vw, 3.25rem); font-weight: 700; line-height: 1.2; letter-spacing: -.02em; border-radius: 16px; }
 .categories { border: 0; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .categories label { position: relative; min-height: 62px; padding: 8px 2px; border-radius: 16px; background: var(--surface); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: .75rem; cursor: pointer; }
@@ -106,6 +119,26 @@ button:disabled { cursor: default; }
 .keypad button { height: 54px; border-radius: 16px; background: var(--panel); display: grid; place-items: center; font-size: 1.5rem; font-weight: 600; user-select: none; -webkit-user-select: none; }
 .keypad button:active { background: var(--mint); color: var(--on-mint); }
 .form-end { display: grid; gap: 8px; }
+.form > .error:not(:empty) { margin-top: 8px; }
+.form-end.push { margin-top: auto; padding-top: 24px; }
+
+button.field { width: 100%; text-align: left; }
+.field .value { flex: 1; min-width: 0; text-align: right; white-space: normal; overflow-wrap: anywhere; }
+.field > .icon { width: 18px; height: 18px; margin: 0 -4px 0 -8px; color: var(--muted); }
+.field input::placeholder, .text-input::placeholder { color: var(--muted); opacity: 1; }
+.shared-form .tip { min-height: 2.8em; margin-top: 10px; }
+.shared-form .keypad { padding-top: 4px; }
+.setting > .muted { flex: none; }
+.choice { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; }
+.choice span { min-width: 0; overflow-wrap: anywhere; }
+.choice input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--action); }
+
+.person { min-height: 48px; }
+.person > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.person > .muted, .person > .icon-button { flex: none; }
+.add-person { margin-top: 12px; display: flex; gap: 8px; }
+.add-person .text-input { flex: 1; min-width: 0; }
+.mini { min-height: 44px; padding: 0 16px; border-radius: 14px; background: var(--panel); font-size: .875rem; font-weight: 700; white-space: nowrap; }
 
 .setting { width: 100%; min-height: 60px; padding: 9px 0; display: flex; align-items: center; gap: 12px; text-align: left; color: inherit; text-decoration: none; }
 .setting > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -150,6 +183,10 @@ button:disabled { cursor: default; }
   .categories label { min-height: 56px; padding: 4px 2px; }
   .keypad { gap: 6px; padding-top: 8px; margin-bottom: 8px; }
   .keypad button { height: 46px; }
+  .shared-form .panel { padding-block: 0; }
+  .shared-form .field { min-height: 44px; }
+  .shared-form .tip { margin-top: 6px; }
+  .shared-form .keypad button { height: 44px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

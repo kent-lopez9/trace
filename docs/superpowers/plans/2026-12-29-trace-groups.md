@@ -77,7 +77,7 @@ export interface GroupsData { version: 1; groups: Group[] }
 - Items: split each item equally, add up each person's items, then `allocate` the receipt total by those sums. This spreads any service charge or discount in proportion.
 - `settle` is exact for up to 10 non-zero balances: split them into as many zero-sum sets as possible, then use one payment fewer than each set's size. Above 10, match the largest amounts, never using more than n - 1. Results never depend on the input order of equal answers beyond list order.
 - `spendingOf` skips a zero share. While a group expense exists, its live share counts and a personal expense with its `shareId` is left out, so it is never counted twice or out of date.
-- `budget.ts` and `periods.ts` do not change. Callers pass them `spendingOf(...)`.
+- The rules in `budget.ts` and `periods.ts` do not change. Callers pass them `spendingOf(...)`. Only their types may widen, so `newestFirst` and `summarizePeriod` keep the `share` details.
 
 ### Saving: `src/data`
 

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
 interface Props {
   title: string
@@ -9,9 +9,14 @@ interface Props {
 export function Dialog({ title, onClose, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
+  // Read before anything in the dialog can take the focus.
+  const [opener] = useState(() => document.activeElement)
   useEffect(() => {
     if (!ref.current?.open) ref.current?.showModal()
-  }, [])
+    return () => {
+      if (opener instanceof HTMLElement) opener.focus()
+    }
+  }, [opener])
   return (
     <dialog
       ref={ref}

@@ -50,6 +50,13 @@ test('name and budget can be changed', async () => {
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
 
+test('closing a dialog returns to the button that opened it', async () => {
+  render(<App />)
+  await press(/^Name/)
+  await press('Cancel')
+  expect(screen.getByRole('button', { name: /^Name/ })).toHaveFocus()
+})
+
 test('appearance can be fixed or follow the phone', async () => {
   let phoneIsDark = false
   let phoneChanged = () => {}

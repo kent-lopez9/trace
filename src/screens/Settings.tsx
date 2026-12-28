@@ -157,7 +157,7 @@ export function Settings() {
 
   return (
     <>
-      <Header title="Settings" />
+      <Header title="Settings" settings={false} />
 
       <h2 className="section">You</h2>
       <div className="panel">

@@ -1,29 +1,12 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Icon } from '../components/Icon'
+import { Keypad } from '../components/Keypad'
+import { editableAmount, showAmount, useAmount } from '../components/useAmount'
 import { SAVE_FAILED } from '../copy'
 import { useTrace } from '../data/DataProvider'
 import { isDateKey } from '../domain/dates'
 import { parsePesos } from '../domain/money'
 import { CATEGORIES, type CategoryId, type Expense } from '../domain/types'
-
-const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'Backspace']
-
-/** The amount after pressing a key, ignoring anything that wouldn't make a valid amount. */
-function typeKey(text: string, key: string): string {
-  if (key === 'Backspace') return text.slice(0, -1)
-  const next = key === '.' && text === '' ? '0.' : text === '0' && key !== '.' ? key : text + key
-  return /^\d{1,7}(\.\d{0,2})?$/.test(next) ? next : text
-}
-
-function showAmount(text: string): string {
-  const [whole = '', decimals] = text.split('.')
-  const grouped = Number(whole).toLocaleString('en-PH')
-  return `₱${grouped}${decimals === undefined ? '' : `.${decimals}`}`
-}
-
-function editableAmount(centavos: number): string {
-  return centavos % 100 === 0 ? String(centavos / 100) : (centavos / 100).toFixed(2)
-}
 
 interface Props {
   expense?: Expense
@@ -33,7 +16,8 @@ interface Props {
 
 export function ExpenseForm({ expense, onClose, onDelete }: Props) {
   const { today, saveExpense } = useTrace()
-  const [amount, setAmount] = useState(expense ? editableAmount(expense.amount) : '')
+  const [saved] = useState(expense ? editableAmount(expense.amount) : '')
+  const { text: amount, press } = useAmount(saved)
   const [category, setCategory] = useState<CategoryId | null>(expense?.category ?? null)
   // Until a date is picked it stays "today", even if midnight passes.
   const [pickedDate, setPickedDate] = useState(expense?.date)
@@ -41,20 +25,6 @@ export function ExpenseForm({ expense, onClose, onDelete }: Props) {
   const [errors, setErrors] = useState<string[]>([])
   const finished = useRef(false)
   const date = pickedDate ?? today
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const typingElsewhere =
-        event.target instanceof HTMLInputElement && event.target.type !== 'radio'
-      if (typingElsewhere || event.ctrlKey || event.metaKey || event.altKey) return
-      if (KEYS.includes(event.key)) {
-        event.preventDefault()
-        setAmount((text) => typeKey(text, event.key))
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
 
   // Closing twice would go back two screens.
   const close = () => {
@@ -131,20 +101,7 @@ export function ExpenseForm({ expense, onClose, onDelete }: Props) {
             />
           </label>
         </div>
-        <div className="keypad">
-          {KEYS.map((key) => (
-            <button
-              key={key}
-              type="button"
-              aria-label={
-                key === '.' ? 'Decimal point' : key === 'Backspace' ? 'Delete last digit' : undefined
-              }
-              onClick={() => setAmount((text) => typeKey(text, key))}
-            >
-              {key === 'Backspace' ? <Icon name="backspace" /> : key}
-            </button>
-          ))}
-        </div>
+        <Keypad onPress={press} />
         <div className="form-end">
           <div role="alert">
             {errors.map((error) => (
