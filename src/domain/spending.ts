@@ -19,13 +19,14 @@ export function shareId(expenseId: string): string {
 
 /** Everything the owner spent. Payments are left out: paying someone back isn't new spending. */
 export function spendingOf(expenses: Expense[], groups: Group[]): SpendingEntry[] {
-  // A deleted group's shares can be kept as personal expenses, so don't count those twice.
-  const kept = new Set(expenses.map((e) => e.id))
+  // A share can also have a copy among personal expenses, kept when its group was deleted. While
+  // the group expense exists, only the live share counts: the copy may be out of date.
+  const live = new Set(groups.flatMap((group) => group.expenses.map((e) => shareId(e.id))))
   const shares = groups.flatMap((group) =>
     group.expenses.flatMap((expense): SpendingEntry[] => {
       const id = shareId(expense.id)
       const amount = sharesOf(expense, group.members).get(OWNER_ID) ?? 0
-      if (amount === 0 || kept.has(id)) return []
+      if (amount === 0) return []
       return [
         {
           id,
@@ -44,5 +45,5 @@ export function spendingOf(expenses: Expense[], groups: Group[]): SpendingEntry[
       ]
     }),
   )
-  return [...expenses, ...shares]
+  return [...expenses.filter((e) => !live.has(e.id)), ...shares]
 }

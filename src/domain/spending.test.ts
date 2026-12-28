@@ -75,11 +75,25 @@ test('expenses you had no part in, or a share of zero, are left out', () => {
   expect(spendingOf([], [trip(without), meLast])).toEqual([])
 })
 
-test('a share already kept as a personal expense is not counted twice', () => {
-  const kept: Expense = { ...lunch, id: shareId('dinner'), amount: 20000 }
+test('a kept copy of a share is not counted while its group expense exists', () => {
+  const copy: Expense = { ...lunch, id: shareId('dinner'), amount: 10000 }
   const bus = { ...dinner, id: 'bus' }
-  expect(spendingOf([kept], [trip(dinner, bus)]).map((e) => e.id)).toEqual([
-    'share-dinner',
-    'share-bus',
+  const spending = spendingOf([copy, lunch], [trip(dinner, bus)])
+  // The live share counts, once, even though the copy has an older amount.
+  expect(spending.map((e) => [e.id, e.amount])).toEqual([
+    ['lunch', 15000],
+    ['share-dinner', 20000],
+    ['share-bus', 20000],
   ])
+})
+
+test('a kept copy is not counted when the live share is zero', () => {
+  const copy: Expense = { ...lunch, id: shareId('dinner') }
+  const without: GroupExpense = { ...dinner, split: { kind: 'equal', memberIds: ['ana', 'ben'] } }
+  expect(spendingOf([copy], [trip(without)])).toEqual([])
+})
+
+test('a kept copy counts once its group expense is gone', () => {
+  const copy: Expense = { ...lunch, id: shareId('dinner') }
+  expect(spendingOf([copy], [trip()])).toEqual([copy])
 })

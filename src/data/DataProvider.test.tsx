@@ -106,3 +106,16 @@ test('when storage cannot be read, nothing is written over it', () => {
   expect(saved).toBe(false)
   expect(stored()).toMatchObject({ name: 'Alex', expenses: [] })
 })
+
+test('several expenses can be swapped for others in one save', () => {
+  const [coffee, old] = [expense('2026-12-26', 1), expense('2026-12-27', 2)]
+  saveData(appData({ expenses: [old, coffee] }))
+  const trace = start()
+  const extra = expense('2026-12-28', 3)
+  const updated = { ...old, amount: 5 }
+  const save = vi.spyOn(Storage.prototype, 'setItem')
+  act(() => void trace.current.replaceExpenses([old.id, 'gone'], [updated, extra]))
+  expect(stored().expenses).toEqual([coffee, updated, extra])
+  act(() => void trace.current.replaceExpenses(['gone'], []))
+  expect(save).toHaveBeenCalledTimes(1)
+})

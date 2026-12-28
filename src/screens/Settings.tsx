@@ -5,12 +5,13 @@ import { Icon, type IconName } from '../components/Icon'
 import { Segmented } from '../components/Segmented'
 import { FEEDBACK_URL, TEST_SITE } from '../config'
 import { SAVE_FAILED } from '../copy'
-import { deliverFile, makeBackup, readBackup } from '../data/backup'
+import { deliverFile, makeBackup, readBackup, type Backup } from '../data/backup'
 import { useTrace } from '../data/DataProvider'
+import { useGroups } from '../data/GroupsProvider'
+import { groupsInTheWay, useRestore } from '../data/useRestore'
 import { budgetFor } from '../domain/budget'
 import { monthOf } from '../domain/dates'
 import { formatPesos, parsePesos } from '../domain/money'
-import type { AppData } from '../domain/types'
 import { NAME_LIMIT } from './Welcome'
 
 const THEMES = [
@@ -22,6 +23,33 @@ const THEMES = [
 const RESTORE_ERRORS = {
   'not-trace': "This isn't a Trace backup file.",
   'newer-version': 'This backup is from a newer version of Trace. Close Trace fully, open it again, then try again.',
+}
+
+const RESTORE_PROBLEMS = {
+  unreadable:
+    "Nothing was restored. Trace can't read the groups on this phone and won't replace them. Start fresh in Groups first, then restore again.",
+  newer:
+    'Nothing was restored. The groups on this phone are from a newer version of Trace. Close Trace fully, open it again, then try again.',
+  blocked:
+    "Nothing was restored. Trace can't open the groups on this phone right now. Close Trace fully, open it again, then try again.",
+  'save-failed': SAVE_FAILED,
+  'only-expenses':
+    "The backup's expenses were restored, but its groups were not. Free up space on your phone, then restore again.",
+}
+
+const LEFT_OUT = {
+  unreadable: "Trace can't read your groups, so a backup only has your expenses.",
+  newer:
+    'Your groups are from a newer version of Trace, so a backup only has your expenses. Close Trace fully, then open it again.',
+  blocked:
+    "Trace can't open your groups right now, so a backup only has your expenses. Close Trace fully, then open it again.",
+}
+
+const count = (n: number, thing: string) => `${n} ${thing}${n === 1 ? '' : 's'}`
+
+function contentsOf({ data, groups }: Backup): string {
+  const expenses = count(data.expenses.length, 'expense')
+  return groups ? `${expenses} and ${count(groups.length, 'group')}` : expenses
 }
 
 function SettingText({ icon, label, detail }: { icon: IconName; label: string; detail: string }) {
@@ -90,10 +118,12 @@ function EditDialog({ title, label, button, initial, decimal, onSave, onClose }:
   )
 }
 
-type OpenDialog = 'name' | 'budget' | 'install' | { restore: AppData } | null
+type OpenDialog = 'name' | 'budget' | 'install' | { restore: Backup } | null
 
 export function Settings() {
-  const { data, today, setBudget, updateProfile, replaceAll } = useTrace()
+  const { data, today, setBudget, updateProfile } = useTrace()
+  const { state: groupsState, groups } = useGroups()
+  const restoreBackup = useRestore()
   const [dialog, setDialog] = useState<OpenDialog>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -109,13 +139,19 @@ export function Settings() {
     const result = readBackup(await file.text().catch(() => ''))
     // Lets the same file be chosen again.
     input.value = ''
-    if (result.ok) setDialog({ restore: result.data })
-    else setError(RESTORE_ERRORS[result.reason])
+    if (!result.ok) {
+      setError(RESTORE_ERRORS[result.reason])
+      return
+    }
+    const problem = groupsInTheWay(result)
+    if (problem) setError(RESTORE_PROBLEMS[problem])
+    else setDialog({ restore: result })
   }
 
-  const restore = (backup: AppData) => {
-    if (replaceAll({ ...backup, onboarded: true })) setNotice('Backup restored.')
-    else setError(SAVE_FAILED)
+  const restore = (backup: Backup) => {
+    const problem = restoreBackup(backup)
+    if (problem) setError(RESTORE_PROBLEMS[problem])
+    else setNotice('Backup restored.')
     close()
   }
 
@@ -150,15 +186,20 @@ export function Settings() {
         <button
           type="button"
           className="setting"
-          onClick={() => void deliverFile(makeBackup(data, today))}
+          onClick={() => void deliverFile(makeBackup(data, today, groups))}
         >
-          <SettingText icon="download" label="Back up" detail="Save a copy of your expenses" />
+          <SettingText
+            icon="download"
+            label="Back up"
+            detail={`Save a copy of your expenses${groups.length > 0 ? ' and groups' : ''}`}
+          />
         </button>
         <label className="setting file-setting">
           <SettingText icon="upload" label="Restore" detail="Bring back a saved copy" />
           <input type="file" accept=".json,application/json" onChange={chooseBackup} />
         </label>
       </div>
+      {groupsState !== 'ok' && <p className="muted tip">{LEFT_OUT[groupsState]}</p>}
       <p className="error" role="alert">
         {error}
       </p>
@@ -237,10 +278,18 @@ export function Settings() {
       {dialog !== null && typeof dialog === 'object' && (
         <Dialog title="Restore backup" onClose={close}>
           <p>
-            {`Replace your data with this backup? It has ${dialog.restore.expenses.length} ${
-              dialog.restore.expenses.length === 1 ? 'expense' : 'expenses'
-            }.`}
+            {`Replace your data with this backup? It has ${contentsOf(dialog.restore)}.`}
           </p>
+          {!dialog.restore.groups && groups.length > 0 && (
+            <p>
+              {`This backup has no groups, so your ${count(groups.length, 'group')} will stay as ${
+                groups.length === 1 ? 'it is' : 'they are'
+              }.`}
+            </p>
+          )}
+          {!dialog.restore.groups && groupsState !== 'ok' && (
+            <p>Trace can't open the groups on this phone. They will stay as they are.</p>
+          )}
           <button type="button" className="button" onClick={() => restore(dialog.restore)}>
             Replace my data
           </button>

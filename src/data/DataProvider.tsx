@@ -9,6 +9,8 @@ interface Actions {
   saveExpense(expense: Omit<Expense, 'id' | 'createdAt'>, id?: string): boolean
   deleteExpense(id: string): boolean
   restoreExpense(expense: Expense): boolean
+  /** Swaps the expenses with these ids for others. Returns those it took out, or null if not saved. */
+  replaceExpenses(ids: string[], expenses: Expense[]): Expense[] | null
   setBudget(centavos: number): boolean
   updateProfile(profile: Partial<Pick<AppData, 'name' | 'theme' | 'onboarded'>>): boolean
   replaceAll(data: AppData): boolean
@@ -46,7 +48,7 @@ function useToday(): string {
 let askedToPersist = false
 
 /** Asks the browser not to clear Trace's data when space runs low. */
-function askToPersist() {
+export function askToPersist() {
   if (askedToPersist) return
   askedToPersist = true
   navigator.storage?.persist?.().catch(() => {})
@@ -85,7 +87,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       const stored = readStored()
       if (stored === 'blocked') return false
       const latest = stored === 'nothing' ? shown.current : stored
-      return latest.ok && store(edit(latest.data))
+      if (!latest.ok) return false
+      const data = edit(latest.data)
+      return data === latest.data || store(data)
     }
     return {
       saveExpense: (expense, id) =>
@@ -102,6 +106,18 @@ export function DataProvider({ children }: { children: ReactNode }) {
           ...data,
           expenses: [...data.expenses.filter((e) => e.id !== expense.id), expense],
         })),
+      replaceExpenses: (ids, expenses) => {
+        let removed: Expense[] = []
+        const saved = change((data) => {
+          removed = data.expenses.filter((e) => ids.includes(e.id))
+          if (removed.length === 0 && expenses.length === 0) return data
+          return {
+            ...data,
+            expenses: [...data.expenses.filter((e) => !ids.includes(e.id)), ...expenses],
+          }
+        })
+        return saved ? removed : null
+      },
       setBudget: (centavos) =>
         change((data) => ({
           ...data,
@@ -123,7 +139,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   return <TraceContext value={value}>{children}</TraceContext>
 }
 
-function newId(): string {
+export function newId(): string {
   // randomUUID is missing when testing over plain http on a phone.
   return crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
 }

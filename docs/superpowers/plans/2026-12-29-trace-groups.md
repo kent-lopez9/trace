@@ -76,7 +76,7 @@ export interface GroupsData { version: 1; groups: Group[] }
 - `sharesOf` always works in the group's member order, whatever order the split lists people in.
 - Items: split each item equally, add up each person's items, then `allocate` the receipt total by those sums. This spreads any service charge or discount in proportion.
 - `settle` is exact for up to 10 non-zero balances: split them into as many zero-sum sets as possible, then use one payment fewer than each set's size. Above 10, match the largest amounts, never using more than n - 1. Results never depend on the input order of equal answers beyond list order.
-- `spendingOf` skips a zero share, and skips a group share when a personal expense with its `shareId` already exists, so it is never counted twice.
+- `spendingOf` skips a zero share. While a group expense exists, its live share counts and a personal expense with its `shareId` is left out, so it is never counted twice or out of date.
 - `budget.ts` and `periods.ts` do not change. Callers pass them `spendingOf(...)`.
 
 ### Saving: `src/data`
@@ -85,14 +85,16 @@ export interface GroupsData { version: 1; groups: Group[] }
 |---|---|
 | Key | `GROUPS_KEY`: `trace-groups`, or `trace-groups-test` on the test site. Created on the first save, never before |
 | `groupStorage.ts` | `readGroups(): { state: 'ok'; data } \| { state: 'unreadable'; raw } \| { state: 'newer' } \| { state: 'blocked' }`; `saveGroups(data): boolean`; `validateGroups(value): GroupsData \| null` |
-| `GroupsProvider.tsx` | Inside `DataProvider`. `useGroups()` gives `{ state, groups, saveGroup(group), removeGroup(id, keepShare), startFresh(), replaceGroups(data) }`. Every action returns false when it could not be saved, starts from what is stored now, and hears changes from other tabs |
+| `GroupsProvider.tsx` | Inside `DataProvider`. `useGroups()` gives `{ state, groups, addGroup(group), changeGroup(id, edit: (group: Group) => Group), removeGroup(id, keepShare), startFresh(), replaceGroups(data) }`. Every action returns false when it could not be saved, starts from what is stored now, and hears changes from other tabs |
 | `useSpending()` | `spendingOf` for the current data. Home, History and Insights read this |
 
 - `trace-data` stays at version 1 and its code in `storage.ts` keeps its behaviour.
-- `removeGroup(id, true)` first saves the owner's shares as personal expenses with `shareId` ids, then removes the group. If removing fails, the added expenses are taken back.
+- `changeGroup` runs `edit` on the group as stored now, so a form that has been open for a while can't undo another tab's work. If another tab deleted the group, it is first saved back as it was, then changed; one deleted in this tab stays gone. Deleting an expense also clears its personal copy. `edit` must change only what the person changed, never return a copy held since the form opened. New ids come from `newId()`.
+- `startFresh` erases only unreadable groups, never newer or blocked ones. Restoring version 2 is refused, with a reason, unless the current groups can be read.
+- `removeGroup(id, true)` first saves the owner's shares as personal expenses with `shareId` ids, replacing older copies, then removes the group. If removing fails, those copies are taken back. `removeGroup(id, false)` also clears any such copies.
 - Backup without groups: exactly today's version 1 file. With groups: `{ app: 'trace', data: { ...data, version: 2, groups: Group[] } }`, which the published app answers with "newer version".
 - Restoring version 1 keeps current groups and says so. Restoring version 2 replaces both; if the second write fails, the first is put back.
-- `validateGroups` refuses payers or exact parts that don't add up, unknown members, repeated ids, bad dates, categories or payments, and amounts that aren't whole centavos. Use `checkExpense` for the amount, payers and split. Items may differ from the total: the difference is a service charge or discount.
+- `validateGroups` refuses payers or exact parts that don't add up, unknown members, repeated ids, bad dates, categories or payments, and amounts that aren't whole centavos. A payment can be at most 1,000,000,000,000 centavos, so sums stay exact. Use `checkExpense` for the amount, payers and split. Items may differ from the total: the difference is a service charge or discount.
 
 ### Addresses
 
@@ -135,7 +137,7 @@ Done when: a person can create a group, add an equal expense, see who owes whom,
 - Agent: trace-screens
 - Owns: `src/App.tsx`, `src/route.ts`, `src/components/`, `src/styles/app.css`, `src/screens/` and their tests
 - Needs: T2
-- Done when: tests create a group, explain empty and repeated names, add a dinner with only an amount, a description and Save, then edit and delete it with Undo; Settings opens from the button beside the logo; at 320px and in both themes nothing is cut off
+- Done when: tests create a group, explain empty and repeated names, add a dinner with only an amount, a description and Save, then edit and delete it with Undo; Settings opens from the button beside the logo; at 320px and in both themes nothing is cut off; and the Groups screen explains unreadable, newer and blocked groups, offering a download and a confirmed start-fresh only for unreadable ones
 
 #### T4: your share on Home, History and Insights
 - Covers: R10
@@ -185,7 +187,7 @@ Done when: every requirement is met with proof, or needs the owner's own phone.
 - Agent: trace-screens
 - Owns: `e2e/`
 - Needs: T8
-- Done when: `npm run e2e` and `TRACE_SITE=test npm run e2e` pass, including groups offline, after a reload, at 320px, in both themes, through backup and restore, and with separate storage on the test site
+- Done when: `npm run e2e` and `TRACE_SITE=test npm run e2e` pass, including groups offline, after a reload, at 320px, in both themes, through backup and restore, and with separate storage on the test site; and the published app updates in place to the new version with its data kept
 
 #### T10: the final case
 - Covers: R16

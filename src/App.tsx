@@ -3,6 +3,7 @@ import { NavBar, type Tab } from './components/NavBar'
 import { Toast } from './components/Toast'
 import { SAVE_FAILED } from './copy'
 import { DataProvider, useTrace } from './data/DataProvider'
+import { GroupsProvider } from './data/GroupsProvider'
 import type { Expense } from './domain/types'
 import { go, leave, redirect, useRoute } from './route'
 import { ExpenseForm } from './screens/ExpenseForm'
@@ -93,7 +94,9 @@ function Shell() {
 export function App() {
   return (
     <DataProvider>
-      <Shell />
+      <GroupsProvider>
+        <Shell />
+      </GroupsProvider>
     </DataProvider>
   )
 }
