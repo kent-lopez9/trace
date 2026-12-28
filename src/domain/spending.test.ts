@@ -1,0 +1,85 @@
+import { expect, test } from 'vitest'
+import type { Group, GroupExpense } from './groups'
+import { shareId, spendingOf } from './spending'
+import type { Expense } from './types'
+
+const lunch: Expense = {
+  id: 'lunch',
+  amount: 15000,
+  category: 'food',
+  date: '2026-12-29',
+  note: 'Lunch',
+  createdAt: 9,
+}
+
+const dinner: GroupExpense = {
+  id: 'dinner',
+  description: 'Dinner at the market',
+  amount: 100000,
+  date: '2026-12-27',
+  category: 'food',
+  payers: [{ memberId: 'me', amount: 100000 }],
+  split: { kind: 'equal', memberIds: ['me', 'ana', 'ben', 'carla', 'dana'] },
+  createdAt: 5,
+}
+
+const trip = (...expenses: GroupExpense[]): Group => ({
+  id: 'trip',
+  name: 'Baguio trip',
+  members: ['me', 'ana', 'ben', 'carla', 'dana'].map((id) => ({
+    id,
+    name: id === 'me' ? '' : id,
+    // The owner is in a couple, whose other share must not count.
+    unit: id === 'me' || id === 'ana' ? 'pair' : null,
+    left: false,
+  })),
+  expenses,
+  payments: [],
+  createdAt: 1,
+})
+
+test('only your share of a bill you paid counts', () => {
+  expect(spendingOf([lunch], [trip(dinner)])).toEqual([
+    lunch,
+    {
+      id: 'share-dinner',
+      amount: 20000,
+      category: 'food',
+      date: '2026-12-27',
+      note: 'Dinner at the market',
+      createdAt: 5,
+      share: { groupId: 'trip', groupName: 'Baguio trip', expenseId: 'dinner', total: 100000 },
+    },
+  ])
+})
+
+test('your share counts when someone else paid', () => {
+  const paidByAna = { ...dinner, payers: [{ memberId: 'ana', amount: 100000 }] }
+  expect(spendingOf([], [trip(paidByAna)])[0]!.amount).toBe(20000)
+})
+
+test('payments change nothing', () => {
+  const group = trip(dinner)
+  const payments = [
+    { id: 'p1', from: 'ben', to: 'me', amount: 20000, date: '2026-12-28', createdAt: 6 },
+    { id: 'p2', from: 'me', to: 'ana', amount: 500, date: '2026-12-28', createdAt: 7 },
+  ]
+  expect(spendingOf([lunch], [{ ...group, payments }])).toEqual(spendingOf([lunch], [group]))
+})
+
+test('expenses you had no part in, or a share of zero, are left out', () => {
+  const without: GroupExpense = { ...dinner, split: { kind: 'equal', memberIds: ['ana', 'ben'] } }
+  // One centavo goes to the first person listed, and here you are listed last.
+  const group = trip({ ...dinner, id: 'tiny', amount: 1, payers: [{ memberId: 'me', amount: 1 }] })
+  const meLast = { ...group, members: [...group.members.slice(1), group.members[0]!] }
+  expect(spendingOf([], [trip(without), meLast])).toEqual([])
+})
+
+test('a share already kept as a personal expense is not counted twice', () => {
+  const kept: Expense = { ...lunch, id: shareId('dinner'), amount: 20000 }
+  const bus = { ...dinner, id: 'bus' }
+  expect(spendingOf([kept], [trip(dinner, bus)]).map((e) => e.id)).toEqual([
+    'share-dinner',
+    'share-bus',
+  ])
+})

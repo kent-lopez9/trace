@@ -67,7 +67,7 @@ export interface GroupsData { version: 1; groups: Group[] }
 | File | Exports |
 |---|---|
 | `split.ts` | `allocate(total: number, weights: number[]): number[]`; `sharesOf(expense, members): Map<string, number>`; `checkExpense(expense, members): ExpenseProblem \| null` |
-| `balances.ts` | `unitsOf(group): Unit[]` where `Unit = { id: string; memberIds: string[] }` and `id` is its first member; `memberBalances(group): Map<string, number>`; `unitBalances(group): { unit: Unit; amount: number }[]`; `explain(group, unitId): { shares, paid, sent, received, balance }` |
+| `balances.ts` | `unitsOf(group): Unit[]` where `Unit = { id: string; memberIds: string[] }` and `id` is its first member; `memberBalances(group): Map<string, number>`; `unitBalances(group): { unit: Unit; amount: number }[]`; `explain(group, unitId)`: `balance` is a number; `shares`, `paid`, `sent` and `received` are each `{ total, lines }`, with lines of `{ expense, amount }` or `{ payment, amount }` |
 | `settle.ts` | `settle(balances: { id: string; amount: number }[]): { from: string; to: string; amount: number }[]` |
 | `spending.ts` | `SpendingEntry = Expense & { share?: { groupId, groupName, expenseId, total } }`; `spendingOf(expenses: Expense[], groups: Group[]): SpendingEntry[]`; `shareId(expenseId): string` returning `share-<expenseId>` |
 
@@ -92,7 +92,7 @@ export interface GroupsData { version: 1; groups: Group[] }
 - `removeGroup(id, true)` first saves the owner's shares as personal expenses with `shareId` ids, then removes the group. If removing fails, the added expenses are taken back.
 - Backup without groups: exactly today's version 1 file. With groups: `{ app: 'trace', data: { ...data, version: 2, groups: Group[] } }`, which the published app answers with "newer version".
 - Restoring version 1 keeps current groups and says so. Restoring version 2 replaces both; if the second write fails, the first is put back.
-- `validateGroups` refuses payers, exact parts or items that don't add up, unknown members, repeated ids, bad dates and amounts that aren't whole centavos.
+- `validateGroups` refuses payers or exact parts that don't add up, unknown members, repeated ids, bad dates, categories or payments, and amounts that aren't whole centavos. Use `checkExpense` for the amount, payers and split. Items may differ from the total: the difference is a service charge or discount.
 
 ### Addresses
 
