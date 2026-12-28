@@ -1,6 +1,8 @@
 # Trace groups: scope
 
-Status: scope approved 2026-12-29. Navigation, screens and the build plan are not approved yet.
+Status: scope, navigation (option B) and [build plan](../plans/2026-12-29-trace-groups.md) approved 2026-12-29.
+
+Pictures: [group mockups](../../mockups/trace-groups.html).
 
 Adds to [the Trace design](2026-12-28-trace-design.md), which still applies.
 
@@ -34,6 +36,14 @@ After trips, meals and shared shopping, one or two people pay for everyone. Trac
 - An equal split counts people, not units. For a ₱1,000 dinner with 5 people including a couple, everyone's share is ₱200 and the couple settles ₱400 together.
 - If the owner is in a couple, their spending is their own share only.
 - Every shared expense has a category, preset to the group's last choice, so Insights can place the owner's share.
+
+- Groups takes the Settings spot in the bottom bar. Settings becomes a button beside the logo on the main screens.
+- The + button adds to the group being viewed. Everywhere else it adds a personal expense.
+- Suggested payments are worked out again after every change. The same balances always give the same suggestions.
+- A payment can't be larger than the amount suggested. Trace says how much is left.
+- Shares are whole numbers from 1 to 99.
+- If groups can't be read, Home says group shares aren't being counted.
+- If an older copy of Trace meets newer group data, it asks the person to reopen the app and never offers to erase it.
 
 ## Safe upgrade
 
