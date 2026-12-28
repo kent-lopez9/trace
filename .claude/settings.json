@@ -1,0 +1,12 @@
+{
+  "attribution": { "commit": "", "pr": "", "sessionUrl": false },
+  "permissions": {
+    "allow": [
+      "Bash(npm test)",
+      "Bash(npm run build)",
+      "Bash(npm run e2e)",
+      "Bash(npx tsc --noEmit)"
+    ],
+    "ask": ["Bash(git push:*)", "Bash(npx wrangler:*)", "Bash(npx wrangler@4.177.0:*)"]
+  }
+}

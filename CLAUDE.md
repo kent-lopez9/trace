@@ -7,6 +7,8 @@ A simple expense tracker that installs to a phone's home screen and opens like a
 - Design: docs/superpowers/specs/2026-12-28-trace-design.md
 - Plan: docs/superpowers/plans/2026-12-28-trace.md
 - Screens: docs/mockups/trace-screens.html, docs/mockups/trace-additions.html (additions win where they differ)
+- Groups: docs/superpowers/specs/2026-12-29-trace-groups-design.md, its plan, and docs/mockups/trace-groups.html
+- Where things stand: docs/progress.md (read first)
 
 ## Stack
 React, TypeScript, Vite, vite-plugin-pwa, Vitest, Playwright. No server.
@@ -35,9 +37,16 @@ React, TypeScript, Vite, vite-plugin-pwa, Vitest, Playwright. No server.
 - All sites on one github.io account share local storage. Keep the test site's storage key separate.
 - Effects must not return the result of browser calls like `scrollTo`: it can be a promise, which crashes React.
 - Status is always written in words, not shown by colour alone.
+- `trace-data` stays at version 1: older copies of the app offer to erase any other version. Groups are saved under their own key.
+- Your share of a group expense is worked out by `spendingOf`, never saved as an expense, except when a deleted group's share is kept.
+- Shares must match the total and group balances must add up to zero. Leftover centavos follow the group's list order.
 
 ## How to work in this repo
 - Work one plan task at a time, tests first.
 - Run the tests before saying something is done.
 - Ask before adding a dependency, publishing, or changing the design.
 - Commit after each working step.
+- Work on a branch. Pushing to `main` publishes the GitHub Pages test site.
+- Credit commits only to the owner, with no Claude co-author line.
+- Use made-up names in tests and examples: the repo is public.
+- For groups work, a builder from .claude/agents builds and trace-checker tests.

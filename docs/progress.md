@@ -1,7 +1,7 @@
 # Progress: Trace groups
 
-**Now:** setup, waiting for the owner to approve the agents and settings
-**Next:** M1, T1 (splitting and balance rules)
+**Now:** M1, T1 (splitting and balance rules)
+**Next:** T2 (group saving, backup and restore)
 **Branch:** `group-splitting`, from GitHub's `main` at `138650f`
 **Last updated:** 2026-12-29
 
@@ -16,7 +16,7 @@
 99 unit tests and 15 whole-app tests passed at `138650f`.
 
 ## Waiting on the owner
-- Approve the setup and say when to start.
+- Nothing right now.
 
 ## Rules for this work
 - Commits are credited only to the owner.
