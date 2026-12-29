@@ -53,18 +53,22 @@ export type GroupPlace =
   | { page: 'group'; groupId: string }
   | { page: 'add'; groupId: string }
   | { page: 'edit'; groupId: string; expenseId: string }
+  | { page: 'person'; groupId: string; unitId: string }
   | { page: 'unknown' }
 
 /** Where an address leads inside Groups, or null when it belongs to another screen. */
 export function groupPlace(route: string): GroupPlace | null {
-  const [head, groupId, page, expenseId, ...rest] = route.split('/')
+  const [head, groupId, page, id, ...rest] = route.split('/')
   if (route === 'groups') return { page: 'list' }
   if (route === 'group/new') return { page: 'new' }
   if (head !== 'group' && head !== 'groups') return null
   if (head === 'group' && groupId) {
     if (page === undefined) return { page: 'group', groupId }
-    if (page === 'add' && expenseId === undefined) return { page: 'add', groupId }
-    if (page === 'edit' && expenseId && rest.length === 0) return { page: 'edit', groupId, expenseId }
+    if (page === 'add' && id === undefined) return { page: 'add', groupId }
+    if (id && rest.length === 0) {
+      if (page === 'edit') return { page: 'edit', groupId, expenseId: id }
+      if (page === 'person') return { page: 'person', groupId, unitId: id }
+    }
   }
   return { page: 'unknown' }
 }

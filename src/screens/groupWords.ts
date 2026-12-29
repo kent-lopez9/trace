@@ -1,9 +1,18 @@
 import { GROUPS_PROBLEMS, SAVE_FAILED } from '../copy'
 import { readGroups } from '../data/groupStorage'
-import type { Unit } from '../domain/balances'
-import { OWNER_ID, type Group, type GroupExpense, type Member, type Part, type Split } from '../domain/groups'
+import { unitsOf, type Explanation, type Unit } from '../domain/balances'
+import {
+  OWNER_ID,
+  type Group,
+  type GroupExpense,
+  type Member,
+  type Part,
+  type Payment,
+  type Split,
+} from '../domain/groups'
 import { formatPesos } from '../domain/money'
-import { amountsTotal, leftToAssign, type ExpenseProblem } from '../domain/split'
+import type { Suggestion } from '../domain/payments'
+import { amountsTotal, leftToAssign, sharersOf, type ExpenseProblem } from '../domain/split'
 import type { CategoryId } from '../domain/types'
 
 /** What to say after a change to a group couldn't be saved. */
@@ -14,7 +23,7 @@ export function saveProblem(): string {
 
 export const cleanName = (text: string) => text.trim().replace(/\s+/g, ' ')
 
-const sameName = (a: string, b: string) => {
+export const sameName = (a: string, b: string) => {
   const plain = (name: string) => cleanName(name).normalize('NFC').toLocaleLowerCase()
   return plain(a) === plain(b)
 }
@@ -40,23 +49,113 @@ export const nameWithStatus = (m: Member) =>
 
 export const memberName = ({ id, name }: Member) => (id === OWNER_ID ? 'You' : name)
 
-const namesOf = (ids: string[], members: Member[]) =>
-  members.filter((m) => ids.includes(m.id)).map(memberName)
+const namesOf = (ids: string[], members: Member[], nameOf = memberName) =>
+  members.filter((m) => ids.includes(m.id)).map(nameOf)
 
 /** "Ben", or "You & Ben" for people who settle together. */
-export function unitName(unit: Unit, members: Member[]): string {
-  const names = namesOf(unit.memberIds, members)
+export function unitName(unit: Unit, members: Member[], nameOf = memberName): string {
+  const names = namesOf(unit.memberIds, members, nameOf)
   const last = names.pop() ?? ''
   return names.length > 0 ? `${names.join(', ')} & ${last}` : last
 }
 
+/** "you" in the middle of a sentence, such as "Carla pays you". */
+export const unitInside = (unit: Unit, members: Member[]) =>
+  unitName(unit, members, (m) => (m.id === OWNER_ID ? 'you' : m.name))
+
+export const isOwn = (unit: Unit) => unit.memberIds.includes(OWNER_ID)
+export const isTogether = (unit: Unit) => unit.memberIds.length > 1
+const isPlural = (unit: Unit) => isTogether(unit) || isOwn(unit)
+
 /** The words after a name, such as "Ben owes". */
 export function balanceWords(unit: Unit, amount: number): string {
   if (amount === 0) return 'settled up'
-  const plural = unit.memberIds.length > 1 || unit.memberIds.includes(OWNER_ID)
+  const plural = isPlural(unit)
   if (amount > 0) return plural ? 'are owed' : 'is owed'
   return plural ? 'owe' : 'owes'
 }
+
+/** The heading of a unit's balance, such as "Carla owes" above the amount. */
+export function balanceTitle(unit: Unit, amount: number, members: Member[]): string {
+  if (amount === 0 && isOwn(unit) && !isTogether(unit)) return "You're settled up"
+  const name = unitName(unit, members)
+  if (amount !== 0) return `${name} ${balanceWords(unit, amount)}`
+  return `${name} ${isPlural(unit) ? 'are' : 'is'} settled up`
+}
+
+/** What a unit paid and what its share is, in one or two sentences. */
+export function paidWords(unit: Unit, paid: number, share: number): string {
+  const [whoPaid, whose] = isOwn(unit) ? ['You paid', 'Your share'] : ['Paid', 'Share']
+  return isTogether(unit)
+    ? `${whoPaid} ${formatPesos(paid)} together. ${whose}s come to ${formatPesos(share)}.`
+    : `${whoPaid} ${formatPesos(paid)}. ${whose} is ${formatPesos(share)}.`
+}
+
+/** Whose shares a list holds, such as "Carla's share". */
+export function shareTitle(unit: Unit, members: Member[]): string {
+  if (isOwn(unit)) return isTogether(unit) ? 'Your shares together' : 'Your share'
+  return `${unitName(unit, members)}'s ${isTogether(unit) ? 'shares' : 'share'}`
+}
+
+/** How a balance adds up. What makes it larger comes first, so it reads as one sum. */
+export function sumWords(unit: Unit, { paid, shares, sent, received, balance }: Explanation): string {
+  const add = (amount: number, what: string) => (amount > 0 ? [`plus ${formatPesos(amount)} ${what}`] : [])
+  const less = (amount: number, what: string) => (amount > 0 ? [`less ${formatPesos(amount)} ${what}`] : [])
+  const share = isTogether(unit) ? 'in shares' : 'share'
+  const terms =
+    balance < 0
+      ? [
+          `${formatPesos(shares.total)} ${share}`,
+          ...add(received.total, 'received'),
+          `less ${formatPesos(paid.total)} paid`,
+          ...less(sent.total, 'sent'),
+        ]
+      : [
+          `${formatPesos(paid.total)} paid`,
+          ...add(sent.total, 'sent'),
+          `less ${formatPesos(shares.total)} ${share}`,
+          ...less(received.total, 'received'),
+        ]
+  return `${terms.join(', ')}, is ${formatPesos(Math.abs(balance))}.`
+}
+
+/** "3 payments settle everything", or that there is nothing left to pay. */
+export function settleTitle(count: number): string {
+  if (count === 0) return 'Everyone is settled up'
+  return count === 1 ? '1 payment settles everything' : `${count} payments settle everything`
+}
+
+type Pair = Pick<Suggestion, 'from' | 'to'>
+
+/** "Carla pays Ben", "Dana & Eli pay you". */
+export const payWords = ({ from, to }: Pair, members: Member[]) =>
+  `${unitName(from, members)} ${isPlural(from) ? 'pay' : 'pays'} ${unitInside(to, members)}`
+
+/** What is left of a suggested payment, which another tab can change at any time. */
+export function leftWords({ from, to }: Pair, left: number, members: Member[]): string {
+  const name = unitName(from, members)
+  const other = unitInside(to, members)
+  if (left > 0) return `${name} ${isPlural(from) ? 'have' : 'has'} ${formatPesos(left)} left to pay ${other}.`
+  return `The group has changed, and ${unitInside(from, members)} no longer ${isPlural(from) ? 'need' : 'needs'} to pay ${other}.`
+}
+
+/** The two sides of a payment as people settle now. Two halves of a couple are named apart. */
+function sidesOf({ from, to }: Payment, group: Group): Pair {
+  const units = unitsOf(group)
+  const unitOf = (id: string) => units.find((u) => u.memberIds.includes(id))!
+  if (unitOf(from) !== unitOf(to)) return { from: unitOf(from), to: unitOf(to) }
+  return { from: { id: from, memberIds: [from] }, to: { id: to, memberIds: [to] } }
+}
+
+/** "Carla paid Ben". */
+export function paymentWords(payment: Payment, group: Group): string {
+  const { from, to } = sidesOf(payment, group)
+  return `${unitName(from, group.members)} paid ${unitInside(to, group.members)}`
+}
+
+/** Who a payment went to or came from. */
+export const otherSide = (payment: Payment, side: 'from' | 'to', group: Group) =>
+  unitInside(sidesOf(payment, group)[side], group.members)
 
 /** Names one or two people, and counts more. */
 function peopleNames(ids: string[], members: Member[]): string {
@@ -77,6 +176,13 @@ export function splitWords(split: Split, members: Member[]): string {
   if (!ids.every((id) => here.includes(id))) return `Equally, ${people(ids.length)}`
   if (ids.length < here.length) return `Equally, ${ids.length} of ${here.length}`
   return here.length === 2 ? 'Equally, both' : `Equally, all ${here.length}`
+}
+
+/** How a bill was split, for lists that show one person's part, such as "5 people, equally". */
+export function splitDetail({ split }: GroupExpense, members: Member[]): string {
+  const count = sharersOf(split).length
+  if (split.kind === 'equal') return count === 1 ? splitWords(split, members) : `${people(count)}, equally`
+  return `${people(count)}, ${SPLITS[split.kind].toLowerCase()}`
 }
 
 /** What each person's share is, saying so when they differ. */

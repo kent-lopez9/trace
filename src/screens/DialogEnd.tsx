@@ -1,15 +1,16 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 
 interface Props {
   status?: ReactNode
   error: string
   doneLabel: string
+  cancelRef?: Ref<HTMLButtonElement>
   onDone: () => void
   onCancel: () => void
 }
 
 /** The buttons of a long dialog, with how things stand. They stay in view while the rest scrolls. */
-export function DialogEnd({ status, error, doneLabel, onDone, onCancel }: Props) {
+export function DialogEnd({ status, error, doneLabel, cancelRef, onDone, onCancel }: Props) {
   return (
     <div className="dialog-end">
       <p className="status" aria-live="polite">
@@ -18,7 +19,7 @@ export function DialogEnd({ status, error, doneLabel, onDone, onCancel }: Props)
       <p className="error" role="alert">
         {error}
       </p>
-      <button type="button" className="button quiet" onClick={onCancel}>
+      <button type="button" className="button quiet" ref={cancelRef} onClick={onCancel}>
         Cancel
       </button>
       <button type="button" className="button" onClick={onDone}>

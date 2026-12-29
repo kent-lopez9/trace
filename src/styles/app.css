@@ -18,13 +18,15 @@ button:disabled { cursor: default; }
 .header-end { flex: none; display: flex; align-items: center; gap: 4px; }
 .header-end .icon-button { margin: 0; }
 .group-header { display: flex; align-items: center; gap: 4px; }
+.group-header > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .group-header .icon-button { flex: none; margin: 0 0 0 -12px; }
+.group-header .icon-button:last-child { margin: 0 -10px 0 0; }
 .title { font-size: 1.375rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 .muted { color: var(--muted); font-size: .8125rem; }
 .icon { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .between { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .between:has(> .section) { align-items: baseline; }
-.section { margin: 20px 0 8px; font-size: .9375rem; font-weight: 700; }
+.section { margin: 20px 0 8px; font-size: .9375rem; font-weight: 700; overflow-wrap: anywhere; }
 .panel { background: var(--surface); border-radius: 20px; padding: 4px 14px; }
 .panel.roomy { padding: 14px 16px; margin-top: 12px; }
 .tip { margin-top: 16px; text-align: center; }
@@ -148,6 +150,14 @@ button.field { width: 100%; text-align: left; }
 .file-setting { position: relative; cursor: pointer; }
 .file-setting input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .file-setting:has(:focus-visible) { outline: 3px solid var(--action); outline-offset: 2px; border-radius: 12px; }
+
+/* Who pays whom, with one button. */
+.payment { min-height: 62px; padding: 8px 0; }
+.payment > span { min-width: 0; overflow-wrap: anywhere; }
+.payment strong, .payment .muted { display: block; }
+.payment .mini { flex: none; }
+.section:focus { outline: none; }
+.share-text { height: 260px; font-size: 1rem; line-height: 1.5; font-family: inherit; resize: none; }
 
 /* The buttons of a long dialog stay in view while the rest scrolls behind them. */
 .dialog-body:has(> .dialog-end) { display: flex; flex-direction: column; }

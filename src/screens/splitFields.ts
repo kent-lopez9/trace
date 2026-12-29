@@ -14,7 +14,7 @@ export interface Problem {
 export const isProblem = (value: object): value is Problem => 'problem' in value
 
 /** Why typed pesos can't be used, or null. Blank and zero are fine: they leave someone out. */
-export function amountProblem(text: string): string | null {
+export function amountProblem(text: string, max = MAX_CENTAVOS): string | null {
   const plain = text.replaceAll(/[₱,\s]/g, '')
   if (text.trim() === '') return null
   if (/^-/.test(plain)) return "Amounts can't be below zero."
@@ -22,8 +22,8 @@ export function amountProblem(text: string): string | null {
   if (/\.\d{3}/.test(plain)) return 'Use at most two decimals.'
   // Some phones type a comma for decimals, which would be read as thousands.
   if (/,(?!\d{3}(\D|$))/.test(text)) return 'Use a point for centavos, such as 120.50.'
-  if (/^0+(\.0*)?$/.test(plain) || parsePesos(text) !== null) return null
-  return `Use at most ${formatPesos(MAX_CENTAVOS)}.`
+  if (/^0+(\.0*)?$/.test(plain) || parsePesos(text, max) !== null) return null
+  return `Use at most ${formatPesos(max)}.`
 }
 
 /** The amounts typed for each person, leaving out anyone blank. */

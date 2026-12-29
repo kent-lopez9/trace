@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NavBar, type Tab } from './components/NavBar'
 import { Toast } from './components/Toast'
+import { useDoubleTap } from './components/useDoubleTap'
 import { SAVE_FAILED } from './copy'
 import { DataProvider, useTrace } from './data/DataProvider'
 import { GroupsProvider, useGroups } from './data/GroupsProvider'
-import type { GroupExpense } from './domain/groups'
+import { readGroups } from './data/groupStorage'
+import { unitsOf } from './domain/balances'
+import type { GroupExpense, Payment } from './domain/groups'
 import { go, groupPlace, leave, redirect, useRoute } from './route'
 import { ExpenseForm } from './screens/ExpenseForm'
 import { GroupExpenseForm } from './screens/GroupExpenseForm'
@@ -14,6 +17,7 @@ import { History } from './screens/History'
 import { Home } from './screens/Home'
 import { Insights, type InsightsView } from './screens/Insights'
 import { NewGroup } from './screens/NewGroup'
+import { PersonPage } from './screens/PersonPage'
 import { Settings } from './screens/Settings'
 import { Welcome } from './screens/Welcome'
 import { useTheme } from './theme'
@@ -41,9 +45,12 @@ function Shell() {
   // Kept here so a month stays put while one of its expenses is edited.
   const [historyMonth, setHistoryMonth] = useState<string | null>(null)
   const [insights, setInsights] = useState<InsightsView>({ kind: 'month', anchor: null })
-  // The Undo message for the last expense deleted, holding how to bring it back.
-  const [deleted, setDeleted] = useState<{ restore: () => boolean } | null>(null)
+  // The message about the last thing done, holding how to undo it where that is possible.
+  const [notice, setNotice] = useState<{ message: string; undo?: () => boolean } | null>(null)
   const [undoFailed, setUndoFailed] = useState(false)
+  const doubleTap = useDoubleTap()
+  const main = useRef<HTMLElement>(null)
+  const undone = useRef(false)
 
   useTheme(data.theme, !data.onboarded)
 
@@ -52,10 +59,20 @@ function Shell() {
   }, [route])
 
   useEffect(() => {
-    if (!deleted) return
-    const timer = setTimeout(() => setDeleted(null), TOAST_MS)
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(null), TOAST_MS)
     return () => clearTimeout(timer)
-  }, [deleted, undoFailed])
+  }, [notice, undoFailed])
+
+  // Undo goes away with its message, so whoever used it continues from the screen's title.
+  useEffect(() => {
+    if (!undone.current) return
+    undone.current = false
+    const title = main.current?.querySelector('h1')
+    if (!title || document.activeElement !== document.body) return
+    title.tabIndex = -1
+    title.focus({ preventScroll: true })
+  }, [notice])
 
   const editing = route.startsWith('edit/')
     ? data.expenses.find((e) => e.id === route.slice('edit/'.length))
@@ -77,17 +94,23 @@ function Shell() {
       group: !group,
       add: !formGroup,
       edit: !formGroup || !formExpense,
+      person: !group,
       unknown: true,
     }[place.page]
+  const person =
+    place?.page === 'person' && group ? unitsOf(group).find((u) => u.id === place.unitId) : undefined
+  // Someone who isn't there, or who now settles under another person's name.
+  const personMissing = place?.page === 'person' && group !== undefined && !person
 
   useEffect(() => {
     if (missing) redirect('history')
     if (lost) redirect('groups')
-  }, [missing, lost])
+    if (personMissing) redirect(`group/${group.id}`)
+  }, [missing, lost, personMissing, group?.id])
 
-  const offerUndo = (restore: () => boolean) => {
+  const notify = (message: string, undo?: () => boolean) => {
     setUndoFailed(false)
-    setDeleted({ restore })
+    setNotice({ message, undo })
   }
 
   const deleteFromGroup = (groupId: string, shown: GroupExpense) => {
@@ -98,11 +121,41 @@ function Shell() {
       return { ...latest, expenses: latest.expenses.filter((e) => e.id !== shown.id) }
     })
     if (done) {
-      offerUndo(() =>
+      notify('Expense deleted', () =>
         changeGroup(groupId, (latest) =>
           latest.expenses.some((e) => e.id === removed.id)
             ? latest
             : { ...latest, expenses: [...latest.expenses, removed] },
+        ),
+      )
+    }
+    return done
+  }
+
+  const copied = () => notify('Copied. Paste it in a message.')
+
+  const removePayment = (groupId: string, { id }: Payment) =>
+    changeGroup(groupId, (latest) => ({
+      ...latest,
+      payments: latest.payments.filter((p) => p.id !== id),
+    }))
+
+  const paid = (groupId: string, payment: Payment) =>
+    notify('Payment recorded', () => {
+      const now = readGroups()
+      // Changing a group that another tab deleted would bring it back.
+      if (now.state === 'ok' && !now.data.groups.some((g) => g.id === groupId)) return true
+      return removePayment(groupId, payment)
+    })
+
+  const removeListed = (groupId: string, payment: Payment) => {
+    const done = removePayment(groupId, payment)
+    if (done) {
+      notify('Payment removed', () =>
+        changeGroup(groupId, (latest) =>
+          latest.payments.some((p) => p.id === payment.id)
+            ? latest
+            : { ...latest, payments: [...latest.payments, payment] },
         ),
       )
     }
@@ -119,7 +172,7 @@ function Shell() {
         onClose={leave}
         onDelete={() => {
           if (!deleteExpense(editing.id)) return false
-          offerUndo(() => restoreExpense(editing))
+          notify('Expense deleted', () => restoreExpense(editing))
           return true
         }}
       />
@@ -139,24 +192,36 @@ function Shell() {
   }
 
   const undo = () => {
-    if (deleted?.restore()) setDeleted(null)
-    else setUndoFailed(true)
+    if (notice?.undo?.()) {
+      undone.current = true
+      setNotice(null)
+    } else setUndoFailed(true)
   }
   const screen = missing ? 'history' : place ? 'groups' : SCREENS.includes(route) ? route : 'home'
   return (
-    <div className="app">
-      <main className="screen">
+    <div className="app" {...doubleTap}>
+      <main className="screen" ref={main}>
         {screen === 'home' && <Home />}
         {screen === 'history' && <History month={historyMonth} onMonth={setHistoryMonth} />}
         {screen === 'insights' && <Insights view={insights} onView={setInsights} />}
         {screen === 'settings' && <Settings />}
-        {screen === 'groups' && (group ? <GroupPage group={group} /> : <Groups />)}
+        {screen === 'groups' && !group && <Groups />}
+        {group && person && <PersonPage group={group} unit={person} onCopied={copied} />}
+        {group && !person && (
+          <GroupPage
+            key={group.id}
+            group={group}
+            onPaid={(payment) => paid(group.id, payment)}
+            onRemovePayment={(payment) => removeListed(group.id, payment)}
+            onCopied={copied}
+          />
+        )}
       </main>
       <div aria-live="polite">
-        {deleted && (
+        {notice && (
           <Toast
-            message={undoFailed ? SAVE_FAILED : 'Expense deleted'}
-            actionLabel="Undo"
+            message={undoFailed ? SAVE_FAILED : notice.message}
+            actionLabel={notice.undo && 'Undo'}
             onAction={undo}
           />
         )}

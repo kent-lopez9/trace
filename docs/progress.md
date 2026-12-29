@@ -1,7 +1,7 @@
 # Progress: Trace groups
 
-**Now:** stopped after T6, as the owner asked
-**Next:** M2, T7 (balance details, payments, undo and sharing), when the owner says so
+**Now:** stopped after T7, as the owner asked
+**Next:** M2, T8 (couples, people leaving, renaming and deleting groups), when the owner says so
 **Branch:** `group-splitting`, from GitHub's `main` at `138650f`
 **Last updated:** 2026-12-30
 
@@ -9,7 +9,7 @@
 
 ## Milestones
 - [x] M1: a simple group works from start to finish, checked 2026-12-29
-- [ ] M2: every way to split and settle (T5-T8). T5 and T6 passed 2026-12-30
+- [ ] M2: every way to split and settle (T5-T8). T5 to T7 passed 2026-12-30
 - [ ] M3: proof, then ready for Trace Test (T9-T11)
 
 ## Baseline
@@ -19,13 +19,14 @@
 - While a group exists its live share always counts, not a kept copy, so spending can't go out of date.
 - Saving applies only the person's edit to the latest stored group, so an old form can't undo another tab's work.
 - One payment can be at most ₱10 billion, so sums stay exact.
+- A shared message uses the owner's name from Settings, or "me", never "you". Undoing the removal of a payment always restores it, even if that is now too much; Trace then shows the extra as owed back.
 - Amounts that don't match the bill can be kept in the form, but Save refuses and says the difference. A bill never follows its items unless the person ticks the box.
 - Above 10 people or units, a part payment can make the suggested list longer, though never above n - 1. T7 must not promise otherwise.
 - After a reload, closing a form returns to the previous screen instead of always Home.
 
 ## Waiting on the owner
 - Decide whether to stop a quick double tap on Save from opening a new blank form. The personal form already does this.
-- Time adding a group expense, and try Back, Close and the phone keyboard in the split dialogs on a real iPhone.
+- Time adding a group expense, and try Back, Close, the share sheet and the phone keyboard on a real iPhone.
 
 ## Rules for this work
 - Commits are credited only to the owner.

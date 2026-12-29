@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
+import { explain } from '../domain/balances'
 import { OWNER_ID } from '../domain/groups'
-import { group, groupExpense, member } from '../test-data'
+import { group, groupExpense, member, payment } from '../test-data'
 import {
   assignedWords,
   balanceWords,
@@ -14,7 +15,9 @@ import {
   peopleCount,
   problemWords,
   shareWords,
+  splitDetail,
   splitWords,
+  sumWords,
   unitName,
 } from './groupWords'
 
@@ -131,4 +134,35 @@ test('payers and exact amounts that do not match say by how much', () => {
   expect(problemWords({ code: 'parts-over', by: 5000 }, bill)).toBe(
     'The exact amounts add up to ₱1,050, which is ₱50 over. Change Split or the amount.',
   )
+})
+
+test('a bill on a page of one person says how it was split', () => {
+  const how = (split: Parameters<typeof splitWords>[0]) =>
+    splitDetail(groupExpense(100, [], { split }), members)
+  expect(how({ kind: 'equal', memberIds: ['me', 'ben'] })).toBe('2 people, equally')
+  expect(how({ kind: 'equal', memberIds: ['ben'] })).toBe('Only Ben')
+  expect(how({ kind: 'exact', parts: [{ memberId: 'ben', amount: 10000 }] })).toBe('1 person, by exact amounts')
+  expect(how({ kind: 'items', items: [{ id: 'i', name: '', amount: 10000, memberIds: ['me', 'ben'] }] })).toBe(
+    '2 people, item by item',
+  )
+})
+
+test('the closing sum really adds up to the balance, whoever owes', () => {
+  const trip = group({
+    expenses: [
+      groupExpense(100, ['me', 'ben', 'carla']),
+      groupExpense(55.55, ['me', 'ben'], { payers: [{ memberId: 'ben', amount: 5555 }] }),
+    ],
+    payments: [payment('ben', 'me', 5.5), payment('carla', 'ben', 12.34), payment('me', 'carla', 60)],
+  })
+  for (const id of ['me', 'ben', 'carla']) {
+    const explained = explain(trip, id)
+    const words = sumWords({ id, memberIds: [id] }, explained)
+    const amounts = [...words.matchAll(/(less )?₱([\d,.]*\d)/g)].map(
+      ([, less, digits]) => Math.round(Number(digits!.replaceAll(',', '')) * 100) * (less ? -1 : 1),
+    )
+    const result = amounts.pop()!
+    expect(amounts.reduce((sum, n) => sum + n, 0)).toBe(result)
+    expect(result).toBe(Math.abs(explained.balance))
+  }
 })
