@@ -1,7 +1,15 @@
 import { expect, test } from 'vitest'
 import type { GroupExpense, Member, Split } from './groups'
 import { MAX_CENTAVOS } from './money'
-import { allocate, checkExpense, sharesOf, type ExpenseProblem } from './split'
+import {
+  allocate,
+  amountsTotal,
+  checkExpense,
+  leftToAssign,
+  sharersOf,
+  sharesOf,
+  type ExpenseProblem,
+} from './split'
 
 const people = (...ids: string[]): Member[] =>
   ids.map((id) => ({ id, name: id, unit: null, left: false }))
@@ -172,4 +180,20 @@ const problems: [string, GroupExpense, ExpenseProblem][] = [
 
 test.each(problems)('explains %s', (_, expense, problem) => {
   expect(checkExpense(expense, members)).toEqual(problem)
+})
+
+test('what is left to assign is above zero when missing and below zero when over', () => {
+  const parts = [{ amount: 3334 }, { amount: 3333 }]
+  expect(amountsTotal(parts)).toBe(6667)
+  expect(amountsTotal([])).toBe(0)
+  expect(leftToAssign(10000, parts)).toBe(3333)
+  expect(leftToAssign(6667, parts)).toBe(0)
+  expect(leftToAssign(6000, parts)).toBe(-667)
+})
+
+test('the people in a split are listed once each, whatever its kind', () => {
+  expect(sharersOf(everyone)).toEqual(['me', 'ana', 'ben'])
+  expect(sharersOf({ kind: 'exact', parts: [{ memberId: 'ana', amount: 1 }] })).toEqual(['ana'])
+  expect(sharersOf({ kind: 'shares', weights: [{ memberId: 'ben', shares: 2 }] })).toEqual(['ben'])
+  expect(sharersOf(receipt)).toEqual(['ben', 'me', 'ana'])
 })

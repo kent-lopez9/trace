@@ -1,18 +1,20 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Dialog } from '../components/Dialog'
-import { Icon, type IconName } from '../components/Icon'
+import { Icon } from '../components/Icon'
 import { Keypad } from '../components/Keypad'
 import { editableAmount, showAmount, useAmount } from '../components/useAmount'
+import { useDoubleTap } from '../components/useDoubleTap'
 import { newId, useTrace } from '../data/DataProvider'
 import { useGroups } from '../data/GroupsProvider'
 import { isDateKey } from '../domain/dates'
-import { OWNER_ID, type Group, type GroupExpense, type Member } from '../domain/groups'
-import { formatPesos, parsePesos } from '../domain/money'
-import { checkExpense, sharesOf } from '../domain/split'
+import { OWNER_ID, type Group, type GroupExpense, type Part, type Split } from '../domain/groups'
+import { parsePesos } from '../domain/money'
+import { checkExpense, sharersOf, sharesOf } from '../domain/split'
 import { CATEGORIES, categoryLabel, type CategoryId } from '../domain/types'
+import { ChoiceList } from './ChoiceList'
 import {
+  extraWords,
   lastCategory,
-  memberName,
   payerWords,
   problemWords,
   saveProblem,
@@ -20,8 +22,8 @@ import {
   spendingWords,
   splitWords,
 } from './groupWords'
-
-const nameWithStatus = (m: Member) => (m.left ? `${memberName(m)} (left the group)` : memberName(m))
+import { PayerDialog } from './PayerDialog'
+import { SplitDialog } from './SplitDialog'
 
 function FieldButton({ label, value, onClick }: { label: string; value: string; onClick: () => void }) {
   return (
@@ -30,100 +32,6 @@ function FieldButton({ label, value, onClick }: { label: string; value: string; 
       <span className="value">{value}</span>
       <Icon name="next" />
     </button>
-  )
-}
-
-interface ChoiceProps<T extends string> {
-  title: string
-  detail?: string
-  options: { id: T; label: string; icon: IconName }[]
-  chosen: T | null
-  onChoose: (id: T) => void
-  onClose: () => void
-}
-
-/** Picks one thing. A tap chooses it and closes. */
-function ChoiceDialog<T extends string>(props: ChoiceProps<T>) {
-  const { title, detail, options, chosen, onChoose, onClose } = props
-  return (
-    <Dialog title={title} onClose={onClose}>
-      {detail && <p>{detail}</p>}
-      <div className="panel">
-        {options.map(({ id, label, icon }) => (
-          <button
-            key={id}
-            type="button"
-            className="setting"
-            aria-pressed={id === chosen}
-            onClick={() => {
-              onChoose(id)
-              onClose()
-            }}
-          >
-            <span className="badge">
-              <Icon name={icon} />
-            </span>
-            <span>{label}</span>
-            {id === chosen && <span className="muted">Chosen</span>}
-          </button>
-        ))}
-      </div>
-      <button type="button" className="button quiet" onClick={onClose}>
-        Cancel
-      </button>
-    </Dialog>
-  )
-}
-
-interface SplitProps {
-  members: Member[]
-  initial: string[]
-  /** How the expense is split now, when that isn't equally. */
-  otherSplit: string | null
-  onDone: (memberIds: string[]) => void
-  onClose: () => void
-}
-
-function SplitDialog({ members, initial, otherSplit, onDone, onClose }: SplitProps) {
-  const [chosen, setChosen] = useState(initial)
-  const [error, setError] = useState('')
-  const done = () => {
-    if (chosen.length === 0) return setError('Choose at least one person.')
-    onDone(members.map((m) => m.id).filter((id) => chosen.includes(id)))
-    onClose()
-  }
-  return (
-    <Dialog title="Who shares it?" onClose={onClose}>
-      <p>
-        {otherSplit
-          ? `This expense is split ${otherSplit.toLowerCase()}. It stays that way unless you split it equally here.`
-          : 'The people you choose pay the same.'}
-      </p>
-      <div className="panel">
-        {members.map((m) => (
-          <label key={m.id} className="choice">
-            <span>{nameWithStatus(m)}</span>
-            <input
-              type="checkbox"
-              checked={chosen.includes(m.id)}
-              onChange={(e) => {
-                setError('')
-                setChosen(e.target.checked ? [...chosen, m.id] : chosen.filter((id) => id !== m.id))
-              }}
-            />
-          </label>
-        ))}
-      </div>
-      <p className="error" role="alert">
-        {error}
-      </p>
-      <button type="button" className="button" onClick={done}>
-        {otherSplit ? 'Split equally' : 'Done'}
-      </button>
-      <button type="button" className="button quiet" onClick={onClose}>
-        Cancel
-      </button>
-    </Dialog>
   )
 }
 
@@ -140,13 +48,16 @@ export function GroupExpenseForm({ group, expense, onClose, onDelete }: Props) {
   const amount = useAmount(expense ? editableAmount(expense.amount) : '')
   // Each stays null until it is changed here, so saving never touches the rest of the expense.
   const [description, setDescription] = useState<string | null>(null)
-  const [payerId, setPayerId] = useState<string | null>(null)
-  const [sharerIds, setSharerIds] = useState<string[] | null>(null)
+  // One person's id, who then always pays the whole amount, or what each of several paid.
+  const [paid, setPaid] = useState<string | Part[] | null>(null)
+  const [split, setSplit] = useState<Split | null>(null)
   const [category, setCategory] = useState<CategoryId | null>(null)
   const [date, setDate] = useState<string | null>(null)
   const [id] = useState(newId)
   const [dialog, setDialog] = useState<'payer' | 'split' | 'category' | null>(null)
-  const [errors, setErrors] = useState<string[]>([])
+  const [tried, setTried] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const doubleTap = useDoubleTap()
   const finished = useRef(false)
 
   /** The expense as this form would save it in `to`, which can be newer than what is on screen. */
@@ -164,31 +75,39 @@ export function GroupExpenseForm({ group, expense, onClose, onDelete }: Props) {
       split: { kind: 'equal', memberIds: to.members.filter((m) => !m.left).map((m) => m.id) },
       createdAt: Date.now(),
     }
-    const onlyPayer = payerId ?? (start.payers.length === 1 ? start.payers[0]!.memberId : null)
+    const payers = paid ?? (start.payers.length === 1 ? start.payers[0]!.memberId : start.payers)
     return {
       ...start,
       amount: total,
       description: description === null ? start.description : description.trim(),
       date: date ?? start.date,
       category: category ?? start.category,
-      // Several payers can't be shown here, so they stay until one person is chosen.
-      payers: onlyPayer === null ? start.payers : paidBy(onlyPayer),
-      split: sharerIds ? { kind: 'equal', memberIds: sharerIds } : start.split,
+      payers: typeof payers === 'string' ? paidBy(payers) : payers,
+      split: split ?? start.split,
     }
   }
 
   const { members } = group
   const draft = build(group)
   const problem = checkExpense(draft, members)
-  const problemText = problem && problemWords(problem, expense?.amount ?? 0)
+  const problemText = problem && problemWords(problem, draft)
   const shares = problem ? null : sharesOf(draft, members)
-  const sharing =
-    draft.split.kind === 'equal'
-      ? draft.split.memberIds
-      : [...sharesOf(expense ?? draft, members).keys()]
-  const involved = new Set([...draft.payers.map((p) => p.memberId), ...sharing])
-  // Someone who left stays in the expenses they were part of.
+  // Someone who left stays in the expenses they were part of, even once taken out here.
+  const involved = new Set(
+    [draft, ...(expense ? [expense] : [])].flatMap((e) => [
+      ...e.payers.map((p) => p.memberId),
+      ...sharersOf(e.split),
+    ]),
+  )
   const choices = members.filter((m) => !m.left || involved.has(m.id))
+
+  // Several people are chosen until one is, even while only one of them has an amount.
+  const onlyPayer =
+    typeof paid === 'string'
+      ? paid
+      : paid === null && draft.payers.length === 1
+        ? draft.payers[0]!.memberId
+        : null
 
   // Closing twice would go back two screens.
   const close = () => {
@@ -197,42 +116,50 @@ export function GroupExpenseForm({ group, expense, onClose, onDelete }: Props) {
     onClose()
   }
 
-  const finish = (done: boolean) => {
+  const finish = (done: boolean, reason = saveProblem) => {
     if (done) close()
-    else setErrors([saveProblem()])
+    else setSaveError(reason())
   }
+
+  const dateOk = isDateKey(draft.date) && draft.date <= today
+  // Worked out again after every change, so an amount in a message is never out of date.
+  const errors = [
+    tried && problemText,
+    tried && !dateOk && 'Choose today or an earlier date.',
+    saveError,
+  ].filter((error) => typeof error === 'string')
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (finished.current) return
-    const dateOk = isDateKey(draft.date) && draft.date <= today
-    if (problemText || !dateOk) {
-      return setErrors([
-        ...(problemText ? [problemText] : []),
-        ...(dateOk ? [] : ['Choose today or an earlier date.']),
-      ])
-    }
-    finish(
-      changeGroup(group.id, (latest) => {
-        const saved = build(latest)
-        return {
-          ...latest,
-          expenses: latest.expenses.some((e) => e.id === saved.id)
-            ? latest.expenses.map((e) => (e.id === saved.id ? saved : e))
-            : [...latest.expenses, saved],
-        }
-      }),
-    )
+    setSaveError(null)
+    setTried(true)
+    if (problem || !dateOk) return
+    let clash: string | null = null
+    const done = changeGroup(group.id, (latest) => {
+      const saved = build(latest)
+      // Another tab may have changed the amount or the people, and then this isn't saved.
+      const found = checkExpense(saved, latest.members)
+      clash = found && problemWords(found, saved)
+      return {
+        ...latest,
+        expenses: latest.expenses.some((e) => e.id === saved.id)
+          ? latest.expenses.map((e) => (e.id === saved.id ? saved : e))
+          : [...latest.expenses, saved],
+      }
+    })
+    finish(done, () => clash ?? saveProblem())
   }
 
+  const extra = draft.split.kind === 'items' ? extraWords(draft.amount, draft.split.items) : ''
   const summary = shares
-    ? `${shareWords(shares)} ${spendingWords(shares, !expense)}`
+    ? `${shareWords(shares)}${extra} ${spendingWords(shares, !expense)}`
     : problem?.code === 'bad-amount'
       ? "Type the amount to see each person's share."
       : problemText
 
   return (
-    <main className="app">
+    <main className="app" {...doubleTap}>
       <form className="screen form shared-form" onSubmit={submit} noValidate>
         <div className="between">
           <h1 className="title">{expense ? 'Edit group expense' : `Add to ${group.name}`}</h1>
@@ -311,38 +238,47 @@ export function GroupExpenseForm({ group, expense, onClose, onDelete }: Props) {
       </form>
 
       {dialog === 'payer' && (
-        <ChoiceDialog
-          title="Who paid?"
-          detail={
-            draft.payers.length > 1
-              ? `Now: ${draft.payers
-                  .map((p) => `${payerWords([p], members)} ${formatPesos(p.amount)}`)
-                  .join(', ')}. Choosing one person replaces this.`
-              : undefined
+        <PayerDialog
+          members={choices}
+          bill={draft.amount}
+          payers={draft.payers}
+          onlyPayer={onlyPayer}
+          onOne={setPaid}
+          onSeveral={(payers) =>
+            setPaid(
+              payers.length === 1 && payers[0]!.amount === draft.amount
+                ? payers[0]!.memberId
+                : payers,
+            )
           }
-          options={choices.map((m) => ({ id: m.id, label: nameWithStatus(m), icon: 'user' }))}
-          chosen={draft.payers.length === 1 ? draft.payers[0]!.memberId : null}
-          onChoose={setPayerId}
           onClose={() => setDialog(null)}
         />
       )}
       {dialog === 'split' && (
         <SplitDialog
           members={choices}
-          initial={sharing}
-          otherSplit={draft.split.kind === 'equal' ? null : splitWords(draft.split, members)}
-          onDone={setSharerIds}
+          expense={draft}
+          onDone={(chosen, bill) => {
+            setSplit(chosen)
+            if (bill !== undefined) amount.set(editableAmount(bill))
+          }}
           onClose={() => setDialog(null)}
         />
       )}
       {dialog === 'category' && (
-        <ChoiceDialog
-          title="Category"
-          options={CATEGORIES.map((c) => ({ ...c, icon: c.id }))}
-          chosen={draft.category}
-          onChoose={setCategory}
-          onClose={() => setDialog(null)}
-        />
+        <Dialog title="Category" onClose={() => setDialog(null)}>
+          <ChoiceList
+            options={CATEGORIES.map((c) => ({ ...c, icon: c.id }))}
+            chosen={draft.category}
+            onChoose={(chosen) => {
+              setCategory(chosen)
+              setDialog(null)
+            }}
+          />
+          <button type="button" className="button quiet" onClick={() => setDialog(null)}>
+            Cancel
+          </button>
+        </Dialog>
       )}
     </main>
   )

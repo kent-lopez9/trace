@@ -3,7 +3,7 @@ import { readGroups } from '../data/groupStorage'
 import type { Unit } from '../domain/balances'
 import { OWNER_ID, type Group, type GroupExpense, type Member, type Part, type Split } from '../domain/groups'
 import { formatPesos } from '../domain/money'
-import type { ExpenseProblem } from '../domain/split'
+import { amountsTotal, leftToAssign, type ExpenseProblem } from '../domain/split'
 import type { CategoryId } from '../domain/types'
 
 /** What to say after a change to a group couldn't be saved. */
@@ -34,6 +34,10 @@ const present = (members: Member[]) => members.filter((m) => !m.left)
 
 export const peopleCount = (members: Member[]) => people(present(members).length)
 
+/** For lists where someone who left can still appear. */
+export const nameWithStatus = (m: Member) =>
+  m.left ? `${memberName(m)} (left the group)` : memberName(m)
+
 export const memberName = ({ id, name }: Member) => (id === OWNER_ID ? 'You' : name)
 
 const namesOf = (ids: string[], members: Member[]) =>
@@ -54,10 +58,14 @@ export function balanceWords(unit: Unit, amount: number): string {
   return plural ? 'owe' : 'owes'
 }
 
-export function payerWords(payers: Part[], members: Member[]): string {
-  const names = namesOf(payers.map((p) => p.memberId), members)
+/** Names one or two people, and counts more. */
+function peopleNames(ids: string[], members: Member[]): string {
+  const names = namesOf(ids, members)
   return names.length > 2 ? people(names.length) : names.join(' and ')
 }
+
+export const payerWords = (payers: Part[], members: Member[]) =>
+  peopleNames(payers.map((p) => p.memberId), members)
 
 const SPLITS = { exact: 'By exact amounts', shares: 'By shares', items: 'Item by item' }
 
@@ -93,21 +101,72 @@ export function spendingWords(shares: Map<string, number>, isNew: boolean): stri
     : `${formatPesos(own)} of it is your spending.`
 }
 
-/** `saved` is the amount before editing, which the payers and exact amounts still add up to. */
-export function problemWords(problem: ExpenseProblem, saved: number): string {
-  const keep = `add up to ${formatPesos(saved)}. Keep that amount, or choose`
+/** Why an expense can't be saved. Says by how much when amounts don't match the bill. */
+export function problemWords(problem: ExpenseProblem, { payers, split }: GroupExpense): string {
   switch (problem.code) {
     case 'bad-amount':
       return 'Enter an amount.'
     case 'payers-missing':
     case 'payers-over':
-      return `The payers ${keep} one person under Paid by.`
+      return `The payers ${mismatch(problem, payers)} Change Paid by or the amount.`
     case 'parts-missing':
-    case 'parts-over':
-      return `The exact amounts ${keep} an equal split under Split.`
+    case 'parts-over': {
+      const parts = split.kind === 'exact' ? split.parts : []
+      return `The exact amounts ${mismatch(problem, parts)} Change Split or the amount.`
+    }
     default:
       return 'Someone in this expense is no longer in the group. Check Paid by and Split.'
   }
+}
+
+function mismatch({ code, by }: { code: string; by: number }, parts: Part[]): string {
+  const how = code.endsWith('missing')
+    ? `so ${formatPesos(by)} is missing`
+    : `which is ${formatPesos(by)} over`
+  return `add up to ${formatPesos(amountsTotal(parts))}, ${how}.`
+}
+
+type Amounts = { amount: number }[]
+
+/** How amounts typed for each person compare with the bill, which is 0 until it is typed. */
+export function assignedWords(bill: number, parts: Amounts): string {
+  if (bill === 0) {
+    const typed = amountsTotal(parts)
+    return typed === 0
+      ? 'Nothing typed yet.'
+      : `Adds up to ${formatPesos(typed)}. The bill amount isn't typed yet.`
+  }
+  const left = leftToAssign(bill, parts)
+  const whole = `the ${formatPesos(bill)} bill`
+  if (left === 0) return `Adds up to ${whole}.`
+  return left > 0
+    ? `${formatPesos(left)} of ${whole} is still missing.`
+    : `${formatPesos(-left)} over ${whole}.`
+}
+
+/** What a bill that differs from its items means. The bill is 0 until it is typed. */
+export function billWords(bill: number, items: Amounts): string {
+  const total = `The items add up to ${formatPesos(amountsTotal(items))}`
+  if (bill === 0) return `${total}.`
+  const extra = leftToAssign(bill, items)
+  if (extra === 0) return `${total}, the same as the bill.`
+  const [how, what] = extra > 0 ? ['more', 'service charge'] : ['less', 'discount']
+  return `${total}. The bill is ${formatPesos(Math.abs(extra))} ${how}, which counts as a ${what} and is spread by what each person ordered.`
+}
+
+/** Follows the shares line, so a mistyped bill doesn't pass as a service charge unseen. */
+export function extraWords(bill: number, items: Amounts): string {
+  const extra = leftToAssign(bill, items)
+  if (extra === 0) return ''
+  return ` Includes a ${formatPesos(Math.abs(extra))} ${extra > 0 ? 'service charge' : 'discount'}.`
+}
+
+export function itemPeople(ids: string[], members: Member[]): string {
+  const here = present(members)
+  if (ids.length > 2 && ids.length === here.length && here.every((m) => ids.includes(m.id))) {
+    return 'Everyone'
+  }
+  return peopleNames(ids, members)
 }
 
 /** The category of the expense added last, because the next one is often the same. */

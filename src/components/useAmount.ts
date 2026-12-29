@@ -42,6 +42,7 @@ export function useAmount(saved: string) {
     text: typed ?? saved,
     /** False while the saved amount is untouched. */
     changed: typed !== null,
+    set: setTyped as (text: string) => void,
     press: (key: string) => setTyped((text) => typeKey(text ?? saved, key)),
   }
 }

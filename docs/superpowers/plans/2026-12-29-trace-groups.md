@@ -176,7 +176,7 @@ Done when: any split can be added, explained, settled and shared.
 - Agent: trace-screens
 - Owns: the people page, group settings, tests, `app.css`
 - Needs: T7
-- Done when: tests pair and separate a couple, warn before removing someone with history and keep them as left, delete someone without history, rename a group, and delete a group with and without keeping your share while past months stay the same when it is kept
+- Done when: tests pair and separate a couple, warn before removing someone with history and keep them as left, delete someone without history, rename a group, and delete a group with and without keeping your share while past months stay the same when it is kept; and an open split dialog stays truthful when another tab marks a sharer as left
 
 ### M3: proof, then ready for Trace Test
 

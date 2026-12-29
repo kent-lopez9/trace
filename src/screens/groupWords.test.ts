@@ -2,12 +2,17 @@ import { expect, test } from 'vitest'
 import { OWNER_ID } from '../domain/groups'
 import { group, groupExpense, member } from '../test-data'
 import {
+  assignedWords,
   balanceWords,
+  billWords,
   cleanName,
+  extraWords,
+  itemPeople,
   lastCategory,
   nameProblem,
   payerWords,
   peopleCount,
+  problemWords,
   shareWords,
   splitWords,
   unitName,
@@ -80,4 +85,50 @@ test('the category starts as the one added last, or Food', () => {
   const bus = groupExpense(10, ['me'], { category: 'transport', createdAt: 900 })
   const show = groupExpense(10, ['me'], { category: 'fun', createdAt: 800 })
   expect(lastCategory(group({ expenses: [bus, show] }))).toBe('transport')
+})
+
+test('what is missing or over is said in words', () => {
+  const parts = (...amounts: number[]) => amounts.map((amount) => ({ amount }))
+  expect(assignedWords(100000, parts(60000, 20000))).toBe('₱200 of the ₱1,000 bill is still missing.')
+  expect(assignedWords(100000, parts(60000, 45050))).toBe('₱50.50 over the ₱1,000 bill.')
+  expect(assignedWords(100000, parts(60000, 40000))).toBe('Adds up to the ₱1,000 bill.')
+  expect(assignedWords(0, parts(60000))).toBe("Adds up to ₱600. The bill amount isn't typed yet.")
+  expect(assignedWords(0, [])).toBe('Nothing typed yet.')
+})
+
+test('a bill that differs from its items is called a service charge or a discount', () => {
+  const items = [{ amount: 60000 }, { amount: 40000 }]
+  expect(billWords(0, items)).toBe('The items add up to ₱1,000.')
+  expect(billWords(100000, items)).toBe('The items add up to ₱1,000, the same as the bill.')
+  expect(billWords(110000, items)).toBe(
+    'The items add up to ₱1,000. The bill is ₱100 more, which counts as a service charge and is spread by what each person ordered.',
+  )
+  expect(billWords(95000, items)).toBe(
+    'The items add up to ₱1,000. The bill is ₱50 less, which counts as a discount and is spread by what each person ordered.',
+  )
+  expect(extraWords(110000, items)).toBe(' Includes a ₱100 service charge.')
+  expect(extraWords(95000, items)).toBe(' Includes a ₱50 discount.')
+  expect(extraWords(100000, items)).toBe('')
+})
+
+test('who shares an item is named, counted, or everyone', () => {
+  const withLeft = [...members, member('dana', { name: 'Dana', left: true })]
+  expect(itemPeople(['ben'], members)).toBe('Ben')
+  expect(itemPeople(['ben', 'me'], members)).toBe('You and Ben')
+  expect(itemPeople(['ben', 'me', 'carla'], withLeft)).toBe('Everyone')
+  expect(itemPeople(['ben', 'me', 'dana'], withLeft)).toBe('3 people')
+  expect(itemPeople(['me', 'ben', 'carla', 'dana'], withLeft)).toBe('4 people')
+})
+
+test('payers and exact amounts that do not match say by how much', () => {
+  const bill = groupExpense(1000, ['me'], {
+    payers: [{ memberId: 'me', amount: 80000 }],
+    split: { kind: 'exact', parts: [{ memberId: 'me', amount: 105000 }] },
+  })
+  expect(problemWords({ code: 'payers-missing', by: 20000 }, bill)).toBe(
+    'The payers add up to ₱800, so ₱200 is missing. Change Paid by or the amount.',
+  )
+  expect(problemWords({ code: 'parts-over', by: 5000 }, bill)).toBe(
+    'The exact amounts add up to ₱1,050, which is ₱50 over. Change Split or the amount.',
+  )
 })

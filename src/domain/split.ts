@@ -1,4 +1,4 @@
-import type { GroupExpense, Member, Part } from './groups'
+import type { GroupExpense, Member, Part, Split } from './groups'
 import { MAX_CENTAVOS } from './money'
 
 /** Why an expense can't be saved. `by` is in centavos. The wording belongs to the screens. */
@@ -19,9 +19,33 @@ export type ExpenseProblem =
   | { code: 'unknown-member'; memberId: string }
   | { code: 'repeated-member'; memberId: string }
 
-const MAX_SHARES = 99
+export const MAX_SHARES = 99
 
 const sum = (list: number[]) => list.reduce((total, n) => total + n, 0)
+
+/** The total of a list of payers, exact amounts or items. */
+export function amountsTotal(parts: { amount: number }[]): number {
+  return sum(parts.map((p) => p.amount))
+}
+
+/** What a list still lacks to reach a total. Below zero when it is over. */
+export function leftToAssign(total: number, parts: { amount: number }[]): number {
+  return total - amountsTotal(parts)
+}
+
+/** The ids of everyone a split names, once each. */
+export function sharersOf(split: Split): string[] {
+  switch (split.kind) {
+    case 'equal':
+      return split.memberIds
+    case 'exact':
+      return split.parts.map((p) => p.memberId)
+    case 'shares':
+      return split.weights.map((w) => w.memberId)
+    case 'items':
+      return [...new Set(split.items.flatMap((item) => item.memberIds))]
+  }
+}
 
 /** Splits a total by weight. Leftover centavos go one each, in list order, to those with a weight. */
 export function allocate(total: number, weights: number[]): number[] {
