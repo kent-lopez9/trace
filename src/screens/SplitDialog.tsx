@@ -5,15 +5,17 @@ import { Segmented } from '../components/Segmented'
 import { newId } from '../data/DataProvider'
 import type { GroupExpense, Item, Member, Split } from '../domain/groups'
 import { formatPesos, MAX_CENTAVOS } from '../domain/money'
-import { amountsTotal, MAX_SHARES, sharesOf } from '../domain/split'
+import { amountsTotal, MAX_SHARES, sharersOf, sharesOf } from '../domain/split'
 import { DialogEnd, focusFirstProblem } from './DialogEnd'
-import { assignedWords, billWords, itemPeople, nameWithStatus } from './groupWords'
+import { assignedWords, billWords, itemPeople, nameWithStatus, stillInWords } from './groupWords'
 import { ItemEditor } from './ItemEditor'
 import { PeopleChoice } from './PeopleChoice'
 import { PersonAmounts } from './PersonAmounts'
 import {
+  chosenIn,
   fieldsOf,
   isProblem,
+  itemsAmong,
   readParts,
   readShares,
   readSplit,
@@ -21,6 +23,7 @@ import {
   type SplitFields,
   type Texts,
 } from './splitFields'
+import { useListed } from './useListed'
 
 const KINDS = [
   { value: 'equal', label: 'Equally' },
@@ -139,7 +142,10 @@ function ItemList({ items, members, onEdit }: ItemListProps) {
 }
 
 interface Props {
+  /** Everyone in the group, including people who left. */
   members: Member[]
+  /** People to list even if they left. */
+  involved: string[]
   /** The expense as it is on the form. Its amount is 0 until it is typed. */
   expense: GroupExpense
   /** `bill` is given when the items' total should become the bill amount. */
@@ -147,10 +153,13 @@ interface Props {
   onClose: () => void
 }
 
-export function SplitDialog({ members, expense, onDone, onClose }: Props) {
+export function SplitDialog({ members: everyone, involved, expense, onDone, onClose }: Props) {
   const bill = expense.amount
-  const [initial] = useState(() => fieldsOf(expense.split))
-  const [fields, setFields] = useState(initial)
+  // Follows the form until something is changed here, because another tab can change either.
+  const current = fieldsOf(expense.split)
+  const [changed, setChanged] = useState<SplitFields | null>(null)
+  const fields = changed ?? current
+  const members = useListed(everyone, involved, chosenIn(fields))
   const [editing, setEditing] = useState<Item | null>(null)
   const [useTotal, setUseTotal] = useState(false)
   const [error, setError] = useState('')
@@ -164,10 +173,11 @@ export function SplitDialog({ members, expense, onDone, onClose }: Props) {
     returnTo.current = null
   }, [editing])
 
-  const { kind, items } = fields
+  const { kind } = fields
+  const items = itemsAmong(fields.items, everyone)
   const change = (next: Partial<SplitFields>) => {
     setError('')
-    setFields({ ...fields, ...next })
+    setChanged({ ...fields, ...next })
   }
 
   if (editing) {
@@ -182,7 +192,8 @@ export function SplitDialog({ members, expense, onDone, onClose }: Props) {
       >
         <ItemEditor
           key={editing.id}
-          members={members}
+          members={everyone}
+          involved={involved}
           item={editing}
           onSave={(item) => {
             // By id, so saving twice can't add it twice.
@@ -218,7 +229,10 @@ export function SplitDialog({ members, expense, onDone, onClose }: Props) {
         return bill > 0 ? total : `${total} The bill amount isn't typed yet.`
       }
       case 'items':
-        return items.length > 0 && billWords(bill, items)
+        return (
+          items.length > 0 &&
+          `${billWords(bill, items)} ${stillInWords(chosenIn(fields), members)}`.trim()
+        )
     }
   }
 
@@ -228,13 +242,14 @@ export function SplitDialog({ members, expense, onDone, onClose }: Props) {
       return setError(split.problem)
     }
     const total = canUseTotal && useTotal ? itemsTotal : undefined
+    const gone = sharersOf(expense.split).some((id) => !everyone.some((m) => m.id === id))
     // Left alone, so what is saved keeps its order and another tab's change to it.
-    if (total !== undefined || !same(split, readSplit(initial, members))) onDone(split, total)
+    if (total !== undefined || gone || !same(split, readSplit(current, members))) onDone(split, total)
     onClose()
   }
 
   return (
-    <Dialog title="How is it split?" keepOpen={useTotal || !same(fields, initial)} onClose={onClose}>
+    <Dialog title="How is it split?" keepOpen={useTotal || !same(fields, current)} onClose={onClose}>
       <Segmented
         label="How it is split"
         options={KINDS}

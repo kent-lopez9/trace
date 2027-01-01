@@ -7,12 +7,16 @@ import { DialogEnd, focusFirstProblem } from './DialogEnd'
 import { assignedWords, nameWithStatus, payerWords } from './groupWords'
 import { PersonAmounts } from './PersonAmounts'
 import { isProblem, readParts, same, textsOf, type Texts } from './splitFields'
+import { useListed } from './useListed'
 
 /** Not a member id, because those are 'me' or made by newId. */
 const SEVERAL = 'several'
 
 interface Props {
+  /** Everyone in the group, including people who left. */
   members: Member[]
+  /** People to list even if they left. */
+  involved: string[]
   /** The bill in centavos, or 0 until it is typed. */
   bill: number
   payers: Part[]
@@ -24,9 +28,14 @@ interface Props {
 }
 
 export function PayerDialog(props: Props) {
-  const { members, bill, payers, onlyPayer, onOne, onSeveral, onClose } = props
+  const { bill, payers, onlyPayer, onOne, onSeveral, onClose } = props
   const [initial] = useState<Texts>(() => (onlyPayer === null ? textsOf(payers) : {}))
   const [texts, setTexts] = useState(initial)
+  const members = useListed(
+    props.members,
+    props.involved,
+    Object.keys(texts).filter((id) => texts[id] !== ''),
+  )
   const [typing, setTyping] = useState(false)
   const [error, setError] = useState('')
 
@@ -67,7 +76,8 @@ export function PayerDialog(props: Props) {
     }
     if (parts.length === 0) return setError('Type an amount for at least one person.')
     // Left alone, so what is saved keeps its order and another tab's change to it.
-    if (!same(parts, readParts(initial, members))) onSeveral(parts)
+    const gone = payers.some((p) => !props.members.some((m) => m.id === p.memberId))
+    if (gone || !same(parts, readParts(initial, members))) onSeveral(parts)
     onClose()
   }
   return (

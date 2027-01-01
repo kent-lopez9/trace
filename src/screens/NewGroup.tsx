@@ -1,10 +1,12 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Icon } from '../components/Icon'
+import { useDoubleTap } from '../components/useDoubleTap'
 import { newId } from '../data/DataProvider'
 import { useGroups } from '../data/GroupsProvider'
 import { OWNER_ID } from '../domain/groups'
 import { leave, redirect } from '../route'
-import { cleanName, nameProblem, saveProblem } from './groupWords'
+import { cleanName, groupNameProblem, nameProblem, saveProblem } from './groupWords'
+import { PersonInput } from './PersonInput'
 import { NAME_LIMIT } from './Welcome'
 
 interface Errors {
@@ -21,6 +23,7 @@ export function NewGroup() {
   const [errors, setErrors] = useState<Errors>({})
   const personInput = useRef<HTMLInputElement>(null)
   const finished = useRef(false)
+  const doubleTap = useDoubleTap()
 
   const addPerson = () => {
     const problem = nameProblem(person, people)
@@ -39,7 +42,7 @@ export function NewGroup() {
     const typing = cleanName(person) !== ''
     const everyone = typing ? [...people, cleanName(person)] : people
     const problems: Errors = {
-      name: cleanName(name) === '' ? 'Give the group a name.' : undefined,
+      name: groupNameProblem(name) ?? undefined,
       person:
         (typing && nameProblem(person, people)) ||
         (everyone.length === 0 ? 'Add at least one other person.' : undefined),
@@ -70,7 +73,7 @@ export function NewGroup() {
   }
 
   return (
-    <main className="app">
+    <main className="app" {...doubleTap}>
       <form className="screen form" onSubmit={submit} noValidate>
         <div className="between">
           <h1 className="title">New group</h1>
@@ -113,32 +116,13 @@ export function NewGroup() {
             </li>
           ))}
         </ul>
-        <div className="add-person">
-          <input
-            ref={personInput}
-            className="text-input"
-            aria-label="Person's name"
-            aria-describedby="person-error"
-            placeholder="Add someone by name"
-            autoComplete="off"
-            enterKeyHint="next"
-            maxLength={NAME_LIMIT}
-            value={person}
-            onChange={(e) => setPerson(e.target.value)}
-            onKeyDown={(e) => {
-              // Enter picks a suggestion while a name is still being composed.
-              if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
-              e.preventDefault()
-              addPerson()
-            }}
-          />
-          <button type="button" className="mini" onClick={addPerson}>
-            Add
-          </button>
-        </div>
-        <p className="error" id="person-error" role="alert">
-          {errors.person}
-        </p>
+        <PersonInput
+          ref={personInput}
+          value={person}
+          error={errors.person}
+          onChange={setPerson}
+          onAdd={addPerson}
+        />
         <div className="form-end push">
           <p className="error" role="alert">
             {errors.save}

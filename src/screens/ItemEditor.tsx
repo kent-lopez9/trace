@@ -5,9 +5,13 @@ import { parsePesos } from '../domain/money'
 import { DialogEnd } from './DialogEnd'
 import { PeopleChoice } from './PeopleChoice'
 import { amountProblem } from './splitFields'
+import { useListed } from './useListed'
 
 interface Props {
+  /** Everyone in the group, including people who left. */
   members: Member[]
+  /** People to list even if they left. */
+  involved: string[]
   /** A new item has an amount of 0. */
   item: Item
   onSave: (item: Item) => void
@@ -16,11 +20,14 @@ interface Props {
 }
 
 /** One line of a receipt: its name, its amount and who shares it. */
-export function ItemEditor({ members, item, onSave, onRemove, onCancel }: Props) {
+export function ItemEditor({ members, involved, item, onSave, onRemove, onCancel }: Props) {
   const isNew = item.amount === 0
   const [name, setName] = useState(item.name)
   const [text, setText] = useState(isNew ? '' : editableAmount(item.amount))
-  const [sharers, setSharers] = useState(item.memberIds)
+  const [chosen, setChosen] = useState(item.memberIds)
+  const listed = useListed(members, involved, chosen)
+  // Without anyone another tab has removed from the group.
+  const sharers = chosen.filter((s) => members.some((m) => m.id === s))
   const [tried, setTried] = useState(false)
   const id = useId()
   const nameInput = useRef<HTMLInputElement>(null)
@@ -95,7 +102,7 @@ export function ItemEditor({ members, item, onSave, onRemove, onCancel }: Props)
         </p>
       </div>
       <h3 className="item-people">Who shared it?</h3>
-      <PeopleChoice members={members} chosen={sharers} onChange={setSharers} />
+      <PeopleChoice members={listed} chosen={sharers} onChange={setChosen} />
       {!isNew && (
         <button type="button" className="button danger" onClick={onRemove}>
           Remove item

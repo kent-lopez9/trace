@@ -5,10 +5,10 @@ import { useDoubleTap } from './components/useDoubleTap'
 import { SAVE_FAILED } from './copy'
 import { DataProvider, useTrace } from './data/DataProvider'
 import { GroupsProvider, useGroups } from './data/GroupsProvider'
-import { readGroups } from './data/groupStorage'
 import { unitsOf } from './domain/balances'
 import type { GroupExpense, Payment } from './domain/groups'
 import { go, groupPlace, leave, redirect, useRoute } from './route'
+import { EditGroup } from './screens/EditGroup'
 import { ExpenseForm } from './screens/ExpenseForm'
 import { GroupExpenseForm } from './screens/GroupExpenseForm'
 import { GroupPage } from './screens/GroupPage'
@@ -17,8 +17,10 @@ import { History } from './screens/History'
 import { Home } from './screens/Home'
 import { Insights, type InsightsView } from './screens/Insights'
 import { NewGroup } from './screens/NewGroup'
+import type { Notify } from './screens/PersonDialog'
 import { PersonPage } from './screens/PersonPage'
 import { Settings } from './screens/Settings'
+import { isDeleted } from './screens/useGroupEdit'
 import { Welcome } from './screens/Welcome'
 import { useTheme } from './theme'
 
@@ -46,11 +48,11 @@ function Shell() {
   const [historyMonth, setHistoryMonth] = useState<string | null>(null)
   const [insights, setInsights] = useState<InsightsView>({ kind: 'month', anchor: null })
   // The message about the last thing done, holding how to undo it where that is possible.
-  const [notice, setNotice] = useState<{ message: string; undo?: () => boolean } | null>(null)
-  const [undoFailed, setUndoFailed] = useState(false)
+  const [notice, setNotice] = useState<{ message: string; undo?: () => boolean | string } | null>(null)
+  const [undoProblem, setUndoProblem] = useState<string | null>(null)
   const doubleTap = useDoubleTap()
   const main = useRef<HTMLElement>(null)
-  const undone = useRef(false)
+  const focusTitle = useRef(false)
 
   useTheme(data.theme, !data.onboarded)
 
@@ -62,12 +64,13 @@ function Shell() {
     if (!notice) return
     const timer = setTimeout(() => setNotice(null), TOAST_MS)
     return () => clearTimeout(timer)
-  }, [notice, undoFailed])
+  }, [notice, undoProblem])
 
-  // Undo goes away with its message, so whoever used it continues from the screen's title.
+  // Undo goes away with its message, and Delete with its group, so whoever used them continues from
+  // the screen's title.
   useEffect(() => {
-    if (!undone.current) return
-    undone.current = false
+    if (!focusTitle.current) return
+    focusTitle.current = false
     const title = main.current?.querySelector('h1')
     if (!title || document.activeElement !== document.body) return
     title.tabIndex = -1
@@ -95,6 +98,7 @@ function Shell() {
       add: !formGroup,
       edit: !formGroup || !formExpense,
       person: !group,
+      people: !group,
       unknown: true,
     }[place.page]
   const person =
@@ -108,8 +112,8 @@ function Shell() {
     if (personMissing) redirect(`group/${group.id}`)
   }, [missing, lost, personMissing, group?.id])
 
-  const notify = (message: string, undo?: () => boolean) => {
-    setUndoFailed(false)
+  const notify: Notify = (message, undo) => {
+    setUndoProblem(null)
     setNotice({ message, undo })
   }
 
@@ -142,9 +146,8 @@ function Shell() {
 
   const paid = (groupId: string, payment: Payment) =>
     notify('Payment recorded', () => {
-      const now = readGroups()
       // Changing a group that another tab deleted would bring it back.
-      if (now.state === 'ok' && !now.data.groups.some((g) => g.id === groupId)) return true
+      if (isDeleted(groupId)) return true
       return removePayment(groupId, payment)
     })
 
@@ -192,10 +195,11 @@ function Shell() {
   }
 
   const undo = () => {
-    if (notice?.undo?.()) {
-      undone.current = true
+    const result = notice?.undo?.() ?? false
+    if (result === true) {
+      focusTitle.current = true
       setNotice(null)
-    } else setUndoFailed(true)
+    } else setUndoProblem(result || SAVE_FAILED)
   }
   const screen = missing ? 'history' : place ? 'groups' : SCREENS.includes(route) ? route : 'home'
   return (
@@ -207,7 +211,18 @@ function Shell() {
         {screen === 'settings' && <Settings />}
         {screen === 'groups' && !group && <Groups />}
         {group && person && <PersonPage group={group} unit={person} onCopied={copied} />}
-        {group && !person && (
+        {group && place?.page === 'people' && (
+          <EditGroup
+            key={group.id}
+            group={group}
+            onDone={notify}
+            onDeleted={(message, undo) => {
+              focusTitle.current = true
+              notify(message, undo)
+            }}
+          />
+        )}
+        {group && !person && place?.page !== 'people' && (
           <GroupPage
             key={group.id}
             group={group}
@@ -220,7 +235,7 @@ function Shell() {
       <div aria-live="polite">
         {notice && (
           <Toast
-            message={undoFailed ? SAVE_FAILED : notice.message}
+            message={undoProblem ?? notice.message}
             actionLabel={notice.undo && 'Undo'}
             onAction={undo}
           />

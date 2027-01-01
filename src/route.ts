@@ -53,6 +53,7 @@ export type GroupPlace =
   | { page: 'group'; groupId: string }
   | { page: 'add'; groupId: string }
   | { page: 'edit'; groupId: string; expenseId: string }
+  | { page: 'people'; groupId: string }
   | { page: 'person'; groupId: string; unitId: string }
   | { page: 'unknown' }
 
@@ -65,6 +66,7 @@ export function groupPlace(route: string): GroupPlace | null {
   if (head === 'group' && groupId) {
     if (page === undefined) return { page: 'group', groupId }
     if (page === 'add' && id === undefined) return { page: 'add', groupId }
+    if (page === 'people' && id === undefined) return { page: 'people', groupId }
     if (id && rest.length === 0) {
       if (page === 'edit') return { page: 'edit', groupId, expenseId: id }
       if (page === 'person') return { page: 'person', groupId, unitId: id }

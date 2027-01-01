@@ -4,13 +4,18 @@ import { OWNER_ID } from '../domain/groups'
 import { group, groupExpense, member, payment } from '../test-data'
 import {
   assignedWords,
+  balanceSentence,
   balanceWords,
   billWords,
   cleanName,
+  deleteWords,
   extraWords,
+  historyWords,
   itemPeople,
   lastCategory,
+  leftDetail,
   nameProblem,
+  partnerWords,
   payerWords,
   peopleCount,
   problemWords,
@@ -18,6 +23,7 @@ import {
   splitDetail,
   splitWords,
   sumWords,
+  togetherWords,
   unitName,
 } from './groupWords'
 
@@ -165,4 +171,44 @@ test('the closing sum really adds up to the balance, whoever owes', () => {
     expect(amounts.reduce((sum, n) => sum + n, 0)).toBe(result)
     expect(result).toBe(Math.abs(explained.balance))
   }
+})
+
+test('a balance as a sentence, alone and together', () => {
+  const say = (ids: string[], amount: number, still?: boolean) =>
+    balanceSentence({ id: ids[0]!, memberIds: ids }, amount, members, still)
+  expect(say(['ben'], -5000)).toBe('Ben owes ₱50.')
+  expect(say(['ben'], -5000, true)).toBe('Ben still owes ₱50.')
+  expect(say(['ben'], 5000, true)).toBe('Ben is still owed ₱50.')
+  expect(say(['me'], 5000, true)).toBe('You are still owed ₱50.')
+  expect(say(['ben', 'carla'], -5000, true)).toBe('Ben & Carla still owe ₱50 together.')
+  expect(say(['ben'], 0, true)).toBe('Ben is settled up.')
+  expect(say(['me'], 0)).toBe('You are settled up.')
+})
+
+test('who someone settles with, and what that comes to', () => {
+  const all = { id: 'me', memberIds: ['me', 'ben', 'carla'] }
+  expect(partnerWords(all, 'me', members)).toBe('You settle with Ben & Carla')
+  expect(partnerWords(all, 'ben', members)).toBe('Settles with you & Carla')
+  expect(partnerWords({ id: 'ben', memberIds: ['ben'] }, 'ben', members)).toBeNull()
+  expect(togetherWords(all, 0, members)).toBe('You, Ben & Carla will settle together, and are settled up.')
+  const five = { id: 'a', memberIds: ['a', 'b', 'c', 'd', 'e'] }
+  expect(togetherWords(five, 100, members)).toBe('5 people will settle together, and are owed ₱1.')
+})
+
+test('what deleting takes away, and what is still unpaid', () => {
+  expect(historyWords({ expenses: 1, payments: 0 })).toBe('1 expense')
+  expect(historyWords({ expenses: 2, payments: 1 })).toBe('2 expenses and 1 payment')
+  expect(deleteWords({ expenses: 2, payments: 0, unpaid: 0, ownShare: 0 })).toEqual([
+    'This deletes 2 expenses from your phone.',
+    'Everyone is settled up.',
+  ])
+})
+
+test('the balance of someone who left', () => {
+  const ben = { id: 'ben', memberIds: ['ben'] }
+  expect(leftDetail(ben, 5000, members)).toBe('Is still owed ₱50')
+  expect(leftDetail(ben, 0, members)).toBe('Settled up')
+  expect(leftDetail({ id: 'ben', memberIds: ['ben', 'carla'] }, -5000, members)).toBe(
+    'Ben & Carla still owe ₱50 together.',
+  )
 })

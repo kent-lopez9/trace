@@ -16,7 +16,7 @@ async function start(page: Page) {
   await page.getByRole('button', { name: 'Continue' }).click()
   await page.getByLabel('Monthly budget in pesos').fill('20000')
   await page.getByRole('button', { name: 'Start using Trace' }).click()
-  await expect(page.getByText('₱20,000', { exact: true })).toBeVisible()
+  await expect(page.locator('.card .big')).toHaveText('₱20,000')
 }
 
 async function addLunch(page: Page) {
@@ -33,21 +33,21 @@ async function addLunch(page: Page) {
 test('add, edit, delete, undo, and keep it all after a reload', async ({ page }) => {
   await start(page)
   await addLunch(page)
-  await expect(page.getByText('₱19,850', { exact: true })).toBeVisible()
+  await expect(page.locator('.card .big')).toHaveText('₱19,850')
 
   await page.getByRole('button', { name: /Lunch/ }).click()
   await page.getByRole('button', { name: 'Delete last digit' }).click()
   await page.getByRole('button', { name: 'Save changes' }).click()
-  await expect(page.getByText('₱19,985', { exact: true })).toBeVisible()
+  await expect(page.locator('.card .big')).toHaveText('₱19,985')
 
   await page.getByRole('button', { name: /Lunch/ }).click()
   await page.getByRole('button', { name: 'Delete expense' }).click()
-  await expect(page.getByText('₱20,000', { exact: true })).toBeVisible()
+  await expect(page.locator('.card .big')).toHaveText('₱20,000')
   await page.getByRole('button', { name: 'Undo' }).click()
-  await expect(page.getByText('₱19,985', { exact: true })).toBeVisible()
+  await expect(page.locator('.card .big')).toHaveText('₱19,985')
 
   await page.reload()
-  await expect(page.getByText('₱19,985', { exact: true })).toBeVisible()
+  await expect(page.locator('.card .big')).toHaveText('₱19,985')
 })
 
 test('a backup brings expenses back', async ({ page }) => {

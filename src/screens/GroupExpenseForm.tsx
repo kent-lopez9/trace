@@ -93,13 +93,10 @@ export function GroupExpenseForm({ group, expense, onClose, onDelete }: Props) {
   const problemText = problem && problemWords(problem, draft)
   const shares = problem ? null : sharesOf(draft, members)
   // Someone who left stays in the expenses they were part of, even once taken out here.
-  const involved = new Set(
-    [draft, ...(expense ? [expense] : [])].flatMap((e) => [
-      ...e.payers.map((p) => p.memberId),
-      ...sharersOf(e.split),
-    ]),
-  )
-  const choices = members.filter((m) => !m.left || involved.has(m.id))
+  const involved = [draft, ...(expense ? [expense] : [])].flatMap((e) => [
+    ...e.payers.map((p) => p.memberId),
+    ...sharersOf(e.split),
+  ])
 
   // Several people are chosen until one is, even while only one of them has an amount.
   const onlyPayer =
@@ -239,7 +236,8 @@ export function GroupExpenseForm({ group, expense, onClose, onDelete }: Props) {
 
       {dialog === 'payer' && (
         <PayerDialog
-          members={choices}
+          members={members}
+          involved={involved}
           bill={draft.amount}
           payers={draft.payers}
           onlyPayer={onlyPayer}
@@ -256,7 +254,8 @@ export function GroupExpenseForm({ group, expense, onClose, onDelete }: Props) {
       )}
       {dialog === 'split' && (
         <SplitDialog
-          members={choices}
+          members={members}
+          involved={involved}
           expense={draft}
           onDone={(chosen, bill) => {
             setSplit(chosen)

@@ -21,6 +21,7 @@ button:disabled { cursor: default; }
 .group-header > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .group-header .icon-button { flex: none; margin: 0 0 0 -12px; }
 .group-header .icon-button:last-child { margin: 0 -10px 0 0; }
+.group-header + .panel { margin-top: 16px; }
 .title { font-size: 1.375rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 .muted { color: var(--muted); font-size: .8125rem; }
 .icon { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -32,7 +33,7 @@ button:disabled { cursor: default; }
 .tip { margin-top: 16px; text-align: center; }
 .empty { padding: 28px 12px; text-align: center; color: var(--muted); }
 .error { color: var(--error); font-size: .875rem; font-weight: 600; }
-.error, .card, .dialog p, .expense-text .muted { overflow-wrap: anywhere; }
+.error, .card, .dialog p, .dialog li, .expense-text .muted { overflow-wrap: anywhere; }
 .text-button { min-height: 44px; padding: 0 8px; margin-right: -8px; color: var(--muted); font-size: .875rem; font-weight: 600; }
 
 .logo-tile { fill: #12402f; }
@@ -183,6 +184,10 @@ button.field { width: 100%; text-align: left; }
 .share-count button { width: 44px; height: 44px; display: grid; place-items: center; }
 .share-count button:disabled { opacity: .35; }
 .share-count input { width: 44px; height: 44px; padding: 0; background: none; border-radius: 8px; text-align: center; font-weight: 700; }
+.dialog > .dialog-body > .error:empty { display: none; }
+.share-choice { border: 0; margin: 0; min-width: 0; }
+.share-choice legend { float: left; width: 100%; padding: 8px 0; font-size: .9375rem; font-weight: 700; overflow-wrap: anywhere; }
+.share-choice .choice { clear: both; }
 .item-fields { display: grid; gap: 6px; }
 .item-people { margin: 0; font-size: .9375rem; font-weight: 700; }
 
@@ -194,7 +199,8 @@ button.field { width: 100%; text-align: left; }
 .dialog ol { margin: 6px 0 0; padding-left: 22px; }
 
 .toast { position: fixed; z-index: 3; left: 16px; right: 16px; bottom: calc(96px + env(safe-area-inset-bottom)); max-width: 448px; margin: 0 auto; min-height: 52px; padding: 4px 8px 4px 18px; border-radius: 16px; background: var(--text); color: var(--bg); display: flex; align-items: center; justify-content: space-between; }
-.toast button { min-height: 44px; padding: 0 12px; font-weight: 700; text-decoration: underline; }
+.toast > span { min-width: 0; padding: 8px 0; overflow-wrap: anywhere; }
+.toast button { flex: none; min-height: 44px; padding: 0 12px; font-weight: 700; text-decoration: underline; }
 
 .welcome-page, .welcome-page body { background: #12402f; }
 .welcome { min-height: 100dvh; background: #12402f; color: #fff; }

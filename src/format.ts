@@ -1,5 +1,8 @@
 import { addDays, fromDateKey, monthOf } from './domain/dates'
 
+/** "1 expense", "3 expenses". */
+export const count = (n: number, thing: string) => `${n} ${thing}${n === 1 ? '' : 's'}`
+
 const format = (date: string, options: Intl.DateTimeFormatOptions) =>
   fromDateKey(date).toLocaleDateString('en-US', options)
 

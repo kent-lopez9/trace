@@ -84,7 +84,11 @@ export function GroupPage({ group, onPaid, onRemovePayment, onCopied }: Props) {
   const suggestions = suggestPayments(group)
   const started = group.expenses.length > 0 || payments.length > 0
   const detailOf = (unit: Unit) => {
-    if (isTogether(unit)) return 'Settle together'
+    if (isTogether(unit)) {
+      const gone = members.filter((m) => m.left && unit.memberIds.includes(m.id))
+      const names = unitName({ id: '', memberIds: gone.map((m) => m.id) }, members)
+      return gone.length > 0 ? `Settle together. ${names} left the group` : 'Settle together'
+    }
     const paid = `Paid ${formatPesos(explain(group, unit.id).paid.total)}`
     return members.find((m) => m.id === unit.id)?.left ? `Left the group. ${paid}` : paid
   }
@@ -122,7 +126,12 @@ export function GroupPage({ group, onPaid, onRemovePayment, onCopied }: Props) {
         </ul>
       )}
 
-      <h2 className="section">Balances</h2>
+      <div className="between">
+        <h2 className="section">Balances</h2>
+        <button type="button" className="text-button" onClick={() => go(`group/${group.id}/people`)}>
+          Edit group
+        </button>
+      </div>
       <ul className="panel" aria-label="Balances">
         {balances.map(({ unit, amount }) => (
           <Row

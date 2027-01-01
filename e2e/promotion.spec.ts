@@ -68,7 +68,7 @@ test('a phone that used Trace at the main link keeps its expenses', async ({ pag
     await page.getByRole('button', { name: 'Continue' }).click()
     await page.getByLabel('Monthly budget in pesos').fill('20000')
     await page.getByRole('button', { name: 'Start using Trace' }).click()
-    await expect(page.getByText('₱20,000', { exact: true })).toBeVisible()
+    await expect(page.locator('.card .big')).toHaveText('₱20,000')
     await page.evaluate(() => navigator.serviceWorker.ready)
 
     const before = site
@@ -82,13 +82,13 @@ test('a phone that used Trace at the main link keeps its expenses', async ({ pag
     }).toPass({ timeout: 15000, intervals: [2000] })
 
     await page.goto(`${main}app/`)
-    await expect(page.getByText('₱20,000', { exact: true })).toBeVisible()
+    await expect(page.locator('.card .big')).toHaveText('₱20,000')
     await page.evaluate(() => navigator.serviceWorker.ready)
 
     await context.setOffline(true)
     await page.goto(main)
     await expect(page).toHaveURL(`${main}app/`)
-    await expect(page.getByText('₱20,000', { exact: true })).toBeVisible()
+    await expect(page.locator('.card .big')).toHaveText('₱20,000')
   } finally {
     server.close()
   }

@@ -1,8 +1,8 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { useState, type ChangeEvent } from 'react'
 import { Dialog } from '../components/Dialog'
 import { Header } from '../components/Header'
-import { Icon, type IconName } from '../components/Icon'
 import { Segmented } from '../components/Segmented'
+import { SettingText } from '../components/SettingText'
 import { FEEDBACK_URL, TEST_SITE } from '../config'
 import { SAVE_FAILED } from '../copy'
 import { deliverFile, makeBackup, readBackup, type Backup } from '../data/backup'
@@ -12,7 +12,8 @@ import { groupsInTheWay, useRestore } from '../data/useRestore'
 import { budgetFor } from '../domain/budget'
 import { monthOf } from '../domain/dates'
 import { formatPesos, parsePesos } from '../domain/money'
-import { NAME_LIMIT } from './Welcome'
+import { count } from '../format'
+import { EditForm } from './EditForm'
 
 const THEMES = [
   { value: 'system', label: 'Use phone' },
@@ -45,77 +46,9 @@ const LEFT_OUT = {
     "Trace can't open your groups right now, so a backup only has your expenses. Close Trace fully, then open it again.",
 }
 
-const count = (n: number, thing: string) => `${n} ${thing}${n === 1 ? '' : 's'}`
-
 function contentsOf({ data, groups }: Backup): string {
   const expenses = count(data.expenses.length, 'expense')
   return groups ? `${expenses} and ${count(groups.length, 'group')}` : expenses
-}
-
-function SettingText({ icon, label, detail }: { icon: IconName; label: string; detail: string }) {
-  return (
-    <>
-      <span className="badge">
-        <Icon name={icon} />
-      </span>
-      <span>
-        {label}
-        <span className="muted">{detail}</span>
-      </span>
-      <Icon name="next" />
-    </>
-  )
-}
-
-interface EditProps {
-  title: string
-  label: string
-  button: string
-  initial: string
-  decimal?: boolean
-  /** Returns what went wrong, or null once saved. */
-  onSave: (text: string) => string | null
-  onClose: () => void
-}
-
-function EditDialog({ title, label, button, initial, decimal, onSave, onClose }: EditProps) {
-  const [text, setText] = useState(initial)
-  const [error, setError] = useState('')
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    const problem = onSave(text)
-    if (problem) setError(problem)
-    else onClose()
-  }
-  return (
-    <Dialog title={title} onClose={onClose}>
-      <form className="dialog-body" onSubmit={submit} noValidate>
-        <input
-          className="text-input"
-          aria-label={label}
-          aria-describedby="edit-error"
-          inputMode={decimal ? 'decimal' : 'text'}
-          maxLength={decimal ? 14 : NAME_LIMIT}
-          autoComplete="off"
-          autoFocus
-          value={text}
-          onChange={(e) => {
-            setText(e.target.value)
-            setError('')
-          }}
-        />
-        <p className="error" id="edit-error" aria-live="polite">
-          {error}
-        </p>
-        <button type="submit" className="button">
-          {button}
-        </button>
-        <button type="button" className="button quiet" onClick={onClose}>
-          Cancel
-        </button>
-      </form>
-    </Dialog>
-  )
 }
 
 type OpenDialog = 'name' | 'budget' | 'install' | { restore: Backup } | null
@@ -226,29 +159,31 @@ export function Settings() {
       )}
 
       {dialog === 'name' && (
-        <EditDialog
-          title="Your name"
-          label="Your name"
-          button="Save name"
-          initial={data.name}
-          onSave={(text) => (updateProfile({ name: text.trim() }) ? null : SAVE_FAILED)}
-          onClose={close}
-        />
+        <Dialog title="Your name" onClose={close}>
+          <EditForm
+            label="Your name"
+            button="Save name"
+            initial={data.name}
+            onSave={(text) => (updateProfile({ name: text.trim() }) ? null : SAVE_FAILED)}
+            onClose={close}
+          />
+        </Dialog>
       )}
       {dialog === 'budget' && (
-        <EditDialog
-          title="Monthly budget"
-          label="Monthly budget in pesos"
-          button="Save budget"
-          initial={budget === null ? '' : formatPesos(budget).slice(1)}
-          decimal
-          onSave={(text) => {
-            const amount = parsePesos(text)
-            if (amount === null) return 'Enter an amount above zero.'
-            return setBudget(amount) ? null : SAVE_FAILED
-          }}
-          onClose={close}
-        />
+        <Dialog title="Monthly budget" onClose={close}>
+          <EditForm
+            label="Monthly budget in pesos"
+            button="Save budget"
+            initial={budget === null ? '' : formatPesos(budget).slice(1)}
+            decimal
+            onSave={(text) => {
+              const amount = parsePesos(text)
+              if (amount === null) return 'Enter an amount above zero.'
+              return setBudget(amount) ? null : SAVE_FAILED
+            }}
+            onClose={close}
+          />
+        </Dialog>
       )}
       {dialog === 'install' && (
         <Dialog title="Add to home screen" onClose={close}>

@@ -56,7 +56,8 @@ export function Groups() {
       <Header title="Groups" detail="Split what you spend together" />
       {groups.length > 0 ? (
         <ul className="panel group-list" aria-label="Your groups">
-          {groups.map((group) => (
+          {/* By age, so a group that Undo brings back returns to its place. */}
+          {[...groups].sort((a, b) => a.createdAt - b.createdAt).map((group) => (
             <GroupRow key={group.id} group={group} />
           ))}
         </ul>

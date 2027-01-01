@@ -4,11 +4,11 @@ import { editableAmount } from '../components/useAmount'
 import { newId, useTrace } from '../data/DataProvider'
 import { useGroups } from '../data/GroupsProvider'
 import { MAX_PAYMENT } from '../data/groupStorage'
-import type { Group, Payment } from '../domain/groups'
+import type { Group, Member, Payment } from '../domain/groups'
 import { formatPesos, parsePesos } from '../domain/money'
 import { addPayment, leftToPay, type Suggestion } from '../domain/payments'
 import { DialogEnd } from './DialogEnd'
-import { leftWords, payWords, saveProblem } from './groupWords'
+import { leftWords, payWords, saveProblem, sidesOf, type Pair } from './groupWords'
 import { amountProblem } from './splitFields'
 
 interface Props {
@@ -37,7 +37,17 @@ export function PaymentDialog({ group, suggestion, onSaved, onClose }: Props) {
 
   const from = suggestion.from.id
   const to = suggestion.to.id
-  const words = (left: number, { members }: Group) => leftWords(suggestion, left, members)
+  const [opened] = useState(group)
+  /** Everyone the payment covers in this version of the group, where couples may have changed. */
+  const coveredIn = (g: Group): { pair: Pair; members: Member[] } =>
+    [from, to].every((id) => g.members.some((m) => m.id === id))
+      ? { pair: sidesOf({ from, to }, g), members: g.members }
+      : { pair: suggestion, members: opened.members }
+  const words = (left: number, g: Group) => {
+    const { pair, members } = coveredIn(g)
+    return leftWords(pair, left, members)
+  }
+  const shown = coveredIn(group)
   const left = leftToPay(group, from, to)
   // A debt can be larger than one expense, so only what is left to pay limits it.
   const problem = amountProblem(text, Infinity)
@@ -54,10 +64,17 @@ export function PaymentDialog({ group, suggestion, onSaved, onClose }: Props) {
     const payment: Payment = { id, from, to, amount, date: today, createdAt: Date.now() }
     const refused: string[] = []
     const done = changeGroup(group.id, (latest) => {
+      const now = leftToPay(latest, from, to)
+      // Another tab may have just added someone whose debt this would also pay.
+      const same = (side: 'from' | 'to') =>
+        coveredIn(latest).pair[side].memberIds.join() === shown.pair[side].memberIds.join()
+      if (now > 0 && !(same('from') && same('to'))) {
+        refused.push(`The group has just changed. ${words(now, latest)} Check the amount, then save again.`)
+        return latest
+      }
       // Checked here because another tab may have changed what is left to pay.
       const paid = addPayment(latest, payment)
       if (paid) return paid
-      const now = leftToPay(latest, from, to)
       refused.push(now > 0 ? `That's too much. ${words(now, latest)}` : words(now, latest))
       return latest
     })
@@ -67,7 +84,7 @@ export function PaymentDialog({ group, suggestion, onSaved, onClose }: Props) {
   }
 
   return (
-    <Dialog title={payWords(suggestion, group.members)} keepOpen={text !== initial} onClose={onClose}>
+    <Dialog title={payWords(shown.pair, shown.members)} keepOpen={text !== initial} onClose={onClose}>
       <div className="item-fields">
         <label className="muted" htmlFor={fieldId}>
           Amount paid

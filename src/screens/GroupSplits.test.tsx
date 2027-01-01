@@ -491,3 +491,121 @@ describe('people who left', () => {
     expect(stored().expenses).toEqual([saved])
   })
 })
+
+describe('someone who leaves in another tab while a dialog is open', () => {
+  const members = withLeft.map((m) => ({ ...m, left: false }))
+  /** Another tab changes the group's people, and this one hears of it. */
+  const setMembers = (next: Group['members']) => {
+    saveGroups({ version: 1, groups: [{ ...stored(), members: next }] })
+    act(() => void window.dispatchEvent(new StorageEvent('storage', { key: GROUPS_KEY })))
+  }
+  const leave = () => setMembers(withLeft)
+  const remove = () => setMembers(members.slice(0, 2))
+  const isTicked = (name: string) => expect(screen.getByRole('checkbox', { name }))
+
+  test('no longer shares when nobody was chosen here, and the dialog shows that', async () => {
+    await open(null)
+    await press('9', '0', /^Split/)
+    leave()
+    isTicked('Carla (left the group)').not.toBeChecked()
+    await press('Done')
+    expect(button(/^Split/)).toHaveTextContent('Equally, both')
+    await press('Save expense')
+    expect(stored().expenses[0]!.split).toEqual({ kind: 'equal', memberIds: ['me', 'ben'] })
+  })
+
+  test('stays marked in choices made here, and is saved as shown', async () => {
+    await open(null)
+    await press('9', '0', /^Split/)
+    await tick('Ben')
+    leave()
+    isTicked('Carla (left the group)').toBeChecked()
+    await press('Done')
+    expect(button(/^Split/)).toHaveTextContent('Equally, 2 people')
+    await press('Save expense')
+    expect(stored().expenses[0]!.split).toEqual({ kind: 'equal', memberIds: ['me', 'carla'] })
+  })
+
+  test.each([
+    ['Exact amounts', () => fill('Amount for Carla', '90'), 'Amount for Carla (left the group)', '90'],
+    ['Shares', () => fill('Shares for Carla', '2'), 'Shares for Carla (left the group)', '2'],
+  ])('keeps what was typed under %s', async (name, typeIt, label, value) => {
+    await open(null)
+    await press('9', '0', /^Split/)
+    await kind(name)
+    await typeIt()
+    leave()
+    expect(field(label)).toHaveValue(value)
+    // Still there once emptied, instead of vanishing under the finger.
+    await fill(label, '')
+    expect(field(label)).toHaveValue('')
+  })
+
+  test('is named under the items they share', async () => {
+    await open(null)
+    await press('9', '0', /^Split/)
+    await kind('Item by item')
+    await press('Add item')
+    await fill('Name (optional)', 'Soup')
+    await fill('Amount', '90')
+    leave()
+    isTicked('Carla (left the group)').toBeChecked()
+    await press('Save item')
+    expect(button(/^Soup/)).toHaveTextContent('3 people')
+    expect(dialog()).toHaveTextContent('Carla left the group but still shares some items.')
+    await press('Done', 'Save expense')
+    expect(stored().expenses[0]!.split).toMatchObject({ items: [{ memberIds: EVERYONE }] })
+  })
+
+  test('keeps the amount typed for them as a payer', async () => {
+    await open(null)
+    await press('9', '0', /^Paid by/, 'Several people')
+    await fill('Amount for Carla', '90')
+    leave()
+    expect(field('Amount for Carla (left the group)')).toHaveValue('90')
+    await press('Done', 'Save expense')
+    expect(stored().expenses[0]!.payers).toEqual(parts({ carla: 9000 }))
+  })
+
+  test('and is removed outright is taken out of every choice, with a way to save', async () => {
+    await open(null)
+    await press('9', '0', /^Split/)
+    await kind('Item by item')
+    await press('Add item')
+    await fill('Amount', '60')
+    await press('Save item', 'Add item')
+    await fill('Amount', '30')
+    await tick('You')
+    await tick('Ben')
+    await press('Save item', 'Done')
+    remove()
+    expect(screen.getByText(/no longer in the group. Check Paid by and Split/)).toBeInTheDocument()
+    await press(/^Split/)
+    expect(button(/^Item 1/)).toHaveTextContent('You and Ben')
+    expect(button(/^Item 2/)).toHaveTextContent('Nobody')
+    await press('Done')
+    expect(dialog()).toHaveTextContent('Choose who shared item 2.')
+    await press(/^Item 2/)
+    await tick('Ben')
+    await press('Save item', 'Done', 'Save expense')
+    expect(stored().expenses[0]!.split).toMatchObject({
+      items: [{ memberIds: ['me', 'ben'] }, { memberIds: ['ben'] }],
+    })
+  })
+
+  test('and is removed outright leaves an equal split and payers that Done puts right', async () => {
+    await open(null)
+    await press('9', '0', /^Split/)
+    await tick('You')
+    await press('Done', /^Paid by/, 'Several people')
+    await fill('Amount for Ben', '90')
+    await fill('Amount for Carla', '10')
+    await press('Done')
+    remove()
+    await press(/^Split/, 'Done', /^Paid by/, /^Several people/, 'Done', 'Save expense')
+    expect(stored().expenses[0]).toMatchObject({
+      split: { kind: 'equal', memberIds: ['ben'] },
+      payers: parts({ ben: 9000 }),
+    })
+  })
+})

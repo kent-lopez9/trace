@@ -11,9 +11,11 @@ import {
   type Split,
 } from '../domain/groups'
 import { formatPesos } from '../domain/money'
+import type { Contents, History } from '../domain/people'
 import type { Suggestion } from '../domain/payments'
 import { amountsTotal, leftToAssign, sharersOf, type ExpenseProblem } from '../domain/split'
 import type { CategoryId } from '../domain/types'
+import { count } from '../format'
 
 /** What to say after a change to a group couldn't be saved. */
 export function saveProblem(): string {
@@ -37,6 +39,18 @@ export function nameProblem(text: string, taken: string[]): string | null {
   return `There is already someone called ${other}. Add a last name or initial to tell them apart.`
 }
 
+/** The same for someone in a group that exists. `self` is the person being renamed. */
+export function memberNameProblem(text: string, members: Member[], self?: string): string | null {
+  const others = members.filter((m) => m.id !== self && m.id !== OWNER_ID)
+  const problem = nameProblem(text, others.map((m) => m.name))
+  const gone = others.find((m) => m.left && sameName(m.name, text))
+  if (!problem || !gone) return problem
+  return `${gone.name} left the group. Bring them back, or add a last name or initial to tell them apart.`
+}
+
+export const groupNameProblem = (text: string) =>
+  cleanName(text) === '' ? 'Give the group a name.' : null
+
 const people = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`
 
 const present = (members: Member[]) => members.filter((m) => !m.left)
@@ -46,6 +60,14 @@ export const peopleCount = (members: Member[]) => people(present(members).length
 /** For lists where someone who left can still appear. */
 export const nameWithStatus = (m: Member) =>
   m.left ? `${memberName(m)} (left the group)` : memberName(m)
+
+/** Points out people who left but still count in a split, or '' when there are none. */
+export function stillInWords(ids: string[], members: Member[]): string {
+  const gone = members.filter((m) => m.left && ids.includes(m.id))
+  if (gone.length === 0) return ''
+  const names = unitName({ id: '', memberIds: gone.map((m) => m.id) }, members)
+  return `${names} left the group but still ${gone.length > 1 ? 'share' : 'shares'} some items.`
+}
 
 export const memberName = ({ id, name }: Member) => (id === OWNER_ID ? 'You' : name)
 
@@ -73,6 +95,59 @@ export function balanceWords(unit: Unit, amount: number): string {
   const plural = isPlural(unit)
   if (amount > 0) return plural ? 'are owed' : 'is owed'
   return plural ? 'owe' : 'owes'
+}
+
+/** A whole sentence, such as "Carla still owes ₱200." or "Dana & Eli are owed ₱50 together." */
+export function balanceSentence(unit: Unit, amount: number, members: Member[], still = false): string {
+  const name = unitName(unit, members)
+  const together = isTogether(unit) ? ' together' : ''
+  if (amount === 0) return `${name} ${isPlural(unit) ? 'are' : 'is'} settled up${together}.`
+  const words = balanceWords(unit, amount)
+  const how = still ? words.replace(/^(is |are )?/, '$1still ') : words
+  return `${name} ${how} ${formatPesos(Math.abs(amount))}${together}.`
+}
+
+/** The line under the name of someone who left. A couple is named, because it isn't all theirs. */
+export function leftDetail(unit: Unit, amount: number, members: Member[]): string {
+  if (isTogether(unit)) return balanceSentence(unit, amount, members, true)
+  if (amount === 0) return 'Settled up'
+  return `${amount > 0 ? 'Is still owed' : 'Still owes'} ${formatPesos(Math.abs(amount))}`
+}
+
+/** Someone's partners, such as "Settles with Eli", or null for someone who settles alone. */
+export function partnerWords(unit: Unit, memberId: string, members: Member[]): string | null {
+  const others = unit.memberIds.filter((id) => id !== memberId)
+  if (others.length === 0) return null
+  return `${memberId === OWNER_ID ? 'You settle' : 'Settles'} with ${unitInside({ id: '', memberIds: others }, members)}`
+}
+
+/** Who would settle together, and what they would owe or be owed. */
+export function togetherWords(unit: Unit, amount: number, members: Member[]): string {
+  // The full list is above, and 15 long names would hide the buttons of a small phone.
+  const who = unit.memberIds.length > 4 ? people(unit.memberIds.length) : unitName(unit, members)
+  const pesos = amount === 0 ? '' : ` ${formatPesos(Math.abs(amount))}`
+  return `${who} will settle together, and ${amount === 0 ? 'are ' : ''}${balanceWords(unit, amount)}${pesos}.`
+}
+
+/** "3 expenses and 1 payment", leaving out what there is none of. */
+export function historyWords({ expenses, payments }: History): string {
+  const parts = [
+    ...(expenses > 0 ? [count(expenses, 'expense')] : []),
+    ...(payments > 0 ? [count(payments, 'payment')] : []),
+  ]
+  return parts.join(' and ') || 'no expenses or payments'
+}
+
+/** What deleting a group takes away, and what nobody will be reminded of any more. */
+export function deleteWords(contents: Contents): string[] {
+  const { expenses, payments, unpaid } = contents
+  if (expenses + payments === 0) return ['This group has no expenses or payments.']
+  return [
+    `This deletes ${historyWords(contents)} from your phone.`,
+    unpaid > 0
+      ? `${formatPesos(unpaid)} is still unpaid. Trace will no longer show who owes whom.`
+      : 'Everyone is settled up.',
+  ]
 }
 
 /** The heading of a unit's balance, such as "Carla owes" above the amount. */
@@ -125,7 +200,7 @@ export function settleTitle(count: number): string {
   return count === 1 ? '1 payment settles everything' : `${count} payments settle everything`
 }
 
-type Pair = Pick<Suggestion, 'from' | 'to'>
+export type Pair = Pick<Suggestion, 'from' | 'to'>
 
 /** "Carla pays Ben", "Dana & Eli pay you". */
 export const payWords = ({ from, to }: Pair, members: Member[]) =>
@@ -140,7 +215,7 @@ export function leftWords({ from, to }: Pair, left: number, members: Member[]): 
 }
 
 /** The two sides of a payment as people settle now. Two halves of a couple are named apart. */
-function sidesOf({ from, to }: Payment, group: Group): Pair {
+export function sidesOf({ from, to }: Pick<Payment, 'from' | 'to'>, group: Group): Pair {
   const units = unitsOf(group)
   const unitOf = (id: string) => units.find((u) => u.memberIds.includes(id))!
   if (unitOf(from) !== unitOf(to)) return { from: unitOf(from), to: unitOf(to) }
@@ -268,6 +343,7 @@ export function extraWords(bill: number, items: Amounts): string {
 }
 
 export function itemPeople(ids: string[], members: Member[]): string {
+  if (ids.length === 0) return 'Nobody'
   const here = present(members)
   if (ids.length > 2 && ids.length === here.length && here.every((m) => ids.includes(m.id))) {
     return 'Everyone'

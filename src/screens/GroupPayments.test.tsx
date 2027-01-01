@@ -1,12 +1,13 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { App } from '../App'
 import { SAVE_FAILED } from '../copy'
 import { GROUPS_KEY, readGroups, saveGroups } from '../data/groupStorage'
 import { saveData } from '../data/storage'
 import { unitBalances } from '../domain/balances'
 import { OWNER_ID, type Group } from '../domain/groups'
+import { settleAlone, settleTogether } from '../domain/people'
 import * as settling from '../domain/settle'
 import { appData, group, groupExpense, member, payment } from '../test-data'
 import { baguio } from './baguio'
@@ -492,4 +493,68 @@ test('a debt above what one payment can hold says to record less at a time', asy
   await userEvent.click(screen.getByText('Save'))
   expect(screen.getByText('Record at most ₱10,000,000,000 at a time.')).toBeInTheDocument()
   expect(payments()).toEqual([])
+})
+
+describe('a couple that changes in another tab while a payment is open', () => {
+  const pair = (...ids: string[]) => settleTogether(baguio(), ids, 'new')
+  const separate = () => settleAlone(baguio(), 'eli')
+  const PAY_COUPLE = 'Mark paid: Dana & Eli pay Ben ₱1,400'
+  const names = (name: string) => expect(screen.getByRole('dialog', { name })).toBeInTheDocument()
+
+  test('names everyone the amount now covers', async () => {
+    save(baguio())
+    open()
+    await press(PAY_BEN)
+    changeElsewhere(pair('carla', 'dana'))
+    names('Carla, Dana & Eli pay Ben')
+    expect(screen.getByRole('dialog')).toHaveTextContent('Carla, Dana & Eli have ₱1,766.67 left to pay Ben.')
+  })
+
+  test('names only the one still paying after the couple separates', async () => {
+    save(baguio())
+    open()
+    await press(PAY_COUPLE)
+    changeElsewhere(separate())
+    names('Dana pays Ben')
+    expect(screen.getByRole('dialog')).toHaveTextContent('Dana has ₱700 left to pay Ben.')
+    await press('Save')
+    expect(problem()).toHaveTextContent("That's too much.")
+    await typeAmount('700')
+    await press('Save')
+    expect(payments()).toMatchObject([{ from: 'dana', to: 'ben', amount: 70000 }])
+  })
+
+  test('says there is nothing to pay once the two settle together', async () => {
+    save(baguio())
+    open()
+    await press(PAY_BEN)
+    changeElsewhere(pair('carla', 'ben'))
+    names('Carla pays Ben')
+    expect(screen.getByRole('dialog')).toHaveTextContent('The group has changed, and Carla no longer needs to pay Ben.')
+  })
+
+  test('is not saved for people who were never shown', async () => {
+    save(baguio())
+    open()
+    await press(PAY_BEN)
+    save(pair('carla', 'dana'))
+    await press('Save')
+    expect(problem()).toHaveTextContent('The group has just changed. Carla, Dana & Eli have ₱1,766.67 left to pay Ben.')
+    expect(payments()).toEqual([])
+    names('Carla, Dana & Eli pay Ben')
+    await press('Save')
+    expect(payments()).toMatchObject([{ from: 'carla', to: 'ben', amount: 36667 }])
+  })
+
+  test('still names someone who was removed altogether', async () => {
+    save(baguio())
+    open()
+    await press(PAY_BEN)
+    const { members } = baguio()
+    changeElsewhere(baguio({ expenses: [], members: members.filter((m) => m.id !== 'carla') }))
+    names('Carla pays Ben')
+    expect(screen.getByRole('dialog')).toHaveTextContent('Carla no longer needs to pay Ben.')
+    await press('Save')
+    expect(payments()).toEqual([])
+  })
 })

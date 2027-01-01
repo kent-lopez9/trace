@@ -70,6 +70,30 @@ export function fieldsOf(split: Split): SplitFields {
   }
 }
 
+/** The people the chosen kind of split counts. */
+export function chosenIn({ kind, sharers, exact, shares, items }: SplitFields): string[] {
+  const filled = (texts: Texts, empty: RegExp) =>
+    Object.keys(texts).filter((id) => !empty.test(texts[id]!.trim()))
+  switch (kind) {
+    case 'equal':
+      return sharers
+    case 'exact':
+      return filled(exact, /^$/)
+    case 'shares':
+      return filled(shares, /^0*$/)
+    case 'items':
+      return [...new Set(items.flatMap((item) => item.memberIds))]
+  }
+}
+
+/** Items without anyone who has been removed from the group since they were chosen. */
+export function itemsAmong(items: Item[], members: Member[]): Item[] {
+  const here = (id: string) => members.some((m) => m.id === id)
+  return items.map((item) =>
+    item.memberIds.every(here) ? item : { ...item, memberIds: item.memberIds.filter(here) },
+  )
+}
+
 /** The split as chosen, or what is wrong with it. */
 export function readSplit(fields: SplitFields, members: Member[]): Split | Problem {
   switch (fields.kind) {
@@ -92,9 +116,15 @@ export function readSplit(fields: SplitFields, members: Member[]): Split | Probl
       if (weights.length === 0) return { problem: 'Give at least one person a share.' }
       return { kind: 'shares', weights }
     }
-    case 'items':
-      if (fields.items.length === 0) return { problem: 'Add at least one item.' }
-      return { kind: 'items', items: fields.items }
+    case 'items': {
+      const items = itemsAmong(fields.items, members)
+      if (items.length === 0) return { problem: 'Add at least one item.' }
+      const nobody = items.findIndex((item) => item.memberIds.length === 0)
+      if (nobody >= 0) {
+        return { problem: `Choose who shared ${items[nobody]!.name || `item ${nobody + 1}`}.` }
+      }
+      return { kind: 'items', items }
+    }
   }
 }
 
