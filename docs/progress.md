@@ -1,7 +1,8 @@
 # Progress: Trace groups
 
 **Now:** all 11 tasks are done and every requirement passed its final check
-**Next:** Trace Test, only with the owner's approval. Then the owner's phone checks, then the real app
+**On Trace Test:** published to Cloudflare 2027-01-01 from `d63aa7b`. The real app and GitHub are unchanged
+**Next:** the owner's phone checks on Trace Test, then the real app, only with the owner's approval
 **Branch:** `group-splitting`, from GitHub's `main` at `138650f`
 **Last updated:** 2027-01-01
 
