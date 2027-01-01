@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavBar, type Tab } from './components/NavBar'
 import { Toast } from './components/Toast'
-import { useDoubleTap } from './components/useDoubleTap'
+import { ignoreDoubleTaps } from './components/ignoreDoubleTaps'
 import { SAVE_FAILED } from './copy'
 import { DataProvider, useTrace } from './data/DataProvider'
 import { GroupsProvider, useGroups } from './data/GroupsProvider'
@@ -50,7 +50,6 @@ function Shell() {
   // The message about the last thing done, holding how to undo it where that is possible.
   const [notice, setNotice] = useState<{ message: string; undo?: () => boolean | string } | null>(null)
   const [undoProblem, setUndoProblem] = useState<string | null>(null)
-  const doubleTap = useDoubleTap()
   const main = useRef<HTMLElement>(null)
   const focusTitle = useRef(false)
 
@@ -203,7 +202,7 @@ function Shell() {
   }
   const screen = missing ? 'history' : place ? 'groups' : SCREENS.includes(route) ? route : 'home'
   return (
-    <div className="app" {...doubleTap}>
+    <div className="app" {...ignoreDoubleTaps}>
       <main className="screen" ref={main}>
         {screen === 'home' && <Home />}
         {screen === 'history' && <History month={historyMonth} onMonth={setHistoryMonth} />}

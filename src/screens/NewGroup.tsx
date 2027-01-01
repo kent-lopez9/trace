@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Icon } from '../components/Icon'
-import { useDoubleTap } from '../components/useDoubleTap'
+import { ignoreDoubleTaps } from '../components/ignoreDoubleTaps'
 import { newId } from '../data/DataProvider'
 import { useGroups } from '../data/GroupsProvider'
 import { OWNER_ID } from '../domain/groups'
@@ -23,7 +23,6 @@ export function NewGroup() {
   const [errors, setErrors] = useState<Errors>({})
   const personInput = useRef<HTMLInputElement>(null)
   const finished = useRef(false)
-  const doubleTap = useDoubleTap()
 
   const addPerson = () => {
     const problem = nameProblem(person, people)
@@ -73,7 +72,7 @@ export function NewGroup() {
   }
 
   return (
-    <main className="app" {...doubleTap}>
+    <main className="app" {...ignoreDoubleTaps}>
       <form className="screen form" onSubmit={submit} noValidate>
         <div className="between">
           <h1 className="title">New group</h1>

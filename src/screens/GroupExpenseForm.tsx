@@ -3,7 +3,7 @@ import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icon'
 import { Keypad } from '../components/Keypad'
 import { editableAmount, showAmount, useAmount } from '../components/useAmount'
-import { useDoubleTap } from '../components/useDoubleTap'
+import { ignoreDoubleTaps } from '../components/ignoreDoubleTaps'
 import { newId, useTrace } from '../data/DataProvider'
 import { useGroups } from '../data/GroupsProvider'
 import { isDateKey } from '../domain/dates'
@@ -57,7 +57,6 @@ export function GroupExpenseForm({ group, expense, onClose, onDelete }: Props) {
   const [dialog, setDialog] = useState<'payer' | 'split' | 'category' | null>(null)
   const [tried, setTried] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
-  const doubleTap = useDoubleTap()
   const finished = useRef(false)
 
   /** The expense as this form would save it in `to`, which can be newer than what is on screen. */
@@ -156,7 +155,7 @@ export function GroupExpenseForm({ group, expense, onClose, onDelete }: Props) {
       : problemText
 
   return (
-    <main className="app" {...doubleTap}>
+    <main className="app" {...ignoreDoubleTaps}>
       <form className="screen form shared-form" onSubmit={submit} noValidate>
         <div className="between">
           <h1 className="title">{expense ? 'Edit group expense' : `Add to ${group.name}`}</h1>

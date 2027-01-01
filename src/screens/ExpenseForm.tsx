@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Icon } from '../components/Icon'
+import { ignoreDoubleTaps } from '../components/ignoreDoubleTaps'
 import { Keypad } from '../components/Keypad'
 import { editableAmount, showAmount, useAmount } from '../components/useAmount'
 import { SAVE_FAILED } from '../copy'
@@ -54,7 +55,7 @@ export function ExpenseForm({ expense, onClose, onDelete }: Props) {
   }
 
   return (
-    <main className="app">
+    <main className="app" {...ignoreDoubleTaps}>
       <form className="screen form" onSubmit={submit} noValidate>
         <div className="between">
           <h1 className="title">{expense ? 'Edit expense' : 'Add expense'}</h1>

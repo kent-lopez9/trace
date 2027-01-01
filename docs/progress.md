@@ -5,9 +5,10 @@
 **Owner's phone check:** works well on Trace Test, 2027-01-01
 **On the real app:** published to Cloudflare 2027-01-01, with the owner's approval. To go back: `npx wrangler@4.177.0 rollback 7b61965d-bd96-4969-9506-2ece2e7d6954 --env=""`
 **On GitHub:** added to `main` 2027-01-01, with the owner's approval. That also publishes the GitHub Pages test site
-**Next:** the small choices under "Waiting on the owner"
+**Not published yet:** the double tap fix, on branch `save-double-tap`
+**Next:** publish it when the owner says so, then the small choices under "Waiting on the owner"
 **Branch:** `group-splitting`, from GitHub's `main` at `138650f`
-**Last updated:** 2027-01-01
+**Last updated:** 2027-01-02
 
 [Scope](superpowers/specs/2026-12-29-trace-groups-design.md) · [Plan](superpowers/plans/2026-12-29-trace-groups.md) · [Mockups](mockups/trace-groups.html)
 
@@ -29,13 +30,13 @@
 - Amounts that don't match the bill can be kept in the form, but Save refuses and says the difference. A bill never follows its items unless the person ticks the box.
 - Above 10 people or units, a part payment can make the suggested list longer, though never above n - 1. T7 must not promise otherwise.
 - GitHub runs the unit tests with `TRACE_SITE=test`. Before pushing, run `TRACE_SITE=test npm test` as well as `npm test`.
+- The double tap protection is shared by every screen and form, so a second tap can't reach the screen that opens after Save, Delete or Close.
 - After a reload, closing a form returns to the previous screen instead of always Home.
 
 ## Waiting on the owner
 - Confirm the one exception to "a payment can't be larger than suggested": undoing the removal of a payment always puts it back.
 - Decide whether the promotion page should mention groups.
 - Decide whether GitHub's checks should download the full history (`fetch-depth: 0` in `test-site.yml`). Without it, the update-in-place test is skipped there.
-- Decide whether to stop a quick double tap on Save from opening a new blank form. The personal form already does this.
 - Time adding a group expense, and try Back, Close, the share sheet and the phone keyboard on a real iPhone.
 
 ## Rules for this work
