@@ -4,7 +4,8 @@
 **On Trace Test:** published to Cloudflare 2027-01-01 from `d63aa7b`. The real app and GitHub are unchanged
 **Owner's phone check:** works well on Trace Test, 2027-01-01
 **On the real app:** published to Cloudflare 2027-01-01, with the owner's approval. To go back: `npx wrangler@4.177.0 rollback 7b61965d-bd96-4969-9506-2ece2e7d6954 --env=""`
-**Next:** add this branch to `main` on GitHub, only with the owner's approval. That publishes the GitHub Pages test site
+**On GitHub:** added to `main` 2027-01-01, with the owner's approval. That also publishes the GitHub Pages test site
+**Next:** the small choices under "Waiting on the owner"
 **Branch:** `group-splitting`, from GitHub's `main` at `138650f`
 **Last updated:** 2027-01-01
 
