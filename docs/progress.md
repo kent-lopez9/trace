@@ -3,7 +3,8 @@
 **Now:** all 11 tasks are done and every requirement passed its final check
 **On Trace Test:** published to Cloudflare 2027-01-01 from `d63aa7b`. The real app and GitHub are unchanged
 **Owner's phone check:** works well on Trace Test, 2027-01-01
-**Next:** the real app is built, tested and rehearsed. Publish it only with the owner's approval
+**On the real app:** published to Cloudflare 2027-01-01, with the owner's approval. To go back: `npx wrangler@4.177.0 rollback 7b61965d-bd96-4969-9506-2ece2e7d6954 --env=""`
+**Next:** add this branch to `main` on GitHub, only with the owner's approval. That publishes the GitHub Pages test site
 **Branch:** `group-splitting`, from GitHub's `main` at `138650f`
 **Last updated:** 2027-01-01
 
@@ -30,7 +31,7 @@
 
 ## Waiting on the owner
 - Confirm the one exception to "a payment can't be larger than suggested": undoing the removal of a payment always puts it back.
-- Decide whether the promotion page should mention groups before the real release.
+- Decide whether the promotion page should mention groups.
 - Decide whether GitHub's checks should download the full history (`fetch-depth: 0` in `test-site.yml`). Without it, the update-in-place test is skipped there.
 - Decide whether to stop a quick double tap on Save from opening a new blank form. The personal form already does this.
 - Time adding a group expense, and try Back, Close, the share sheet and the phone keyboard on a real iPhone.
