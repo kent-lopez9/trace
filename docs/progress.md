@@ -2,7 +2,8 @@
 
 **Now:** all 11 tasks are done and every requirement passed its final check
 **On Trace Test:** published to Cloudflare 2027-01-01 from `d63aa7b`. The real app and GitHub are unchanged
-**Next:** the owner's phone checks on Trace Test, then the real app, only with the owner's approval
+**Owner's phone check:** works well on Trace Test, 2027-01-01
+**Next:** the real app is built, tested and rehearsed. Publish it only with the owner's approval
 **Branch:** `group-splitting`, from GitHub's `main` at `138650f`
 **Last updated:** 2027-01-01
 
