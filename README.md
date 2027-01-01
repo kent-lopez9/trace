@@ -1,6 +1,23 @@
 # Trace
 
-A simple expense tracker that shows what you have left this month. It installs to a phone's home screen, works offline, and keeps your expenses on your phone.
+A simple expense tracker that shows what you have left this month and splits shared costs with a group. It installs to a phone's home screen, works offline, and keeps everything on your phone.
+
+## Groups
+
+After a trip or a meal, one or two people have often paid for everyone. Make a group, add people by name, then add what each person paid for. Trace shows who owes whom and suggests who should pay whom.
+
+- **Split your way:** equally, by exact amounts, by shares, or item by item for a receipt. Couples can settle as one.
+- **One person keeps the record.** The others don't need Trace. Tap the share button to send them the result as a message.
+- **Everything stays on your phone.** The others see only what you send them.
+- **Only your own share counts as your spending.** If you pay ₱1,000 and five people split it equally, ₱200 comes off your budget. Paying someone back, or being paid back, changes nothing there.
+
+## Backups
+
+"Back up" in Settings saves one file with your expenses, budget, name, appearance and groups.
+
+- An older Trace refuses a backup that has groups, and says it is from a newer version. Without groups, the backup still works there.
+- Restoring a backup that has groups replaces everything on the phone, including its groups.
+- Backups made before groups existed still restore. They replace your personal expenses and settings, and leave your current groups alone.
 
 ## Run it
 
@@ -18,6 +35,11 @@ npm test
 npx playwright install chromium
 npm run e2e
 ```
+
+`npm run e2e` tests the whole app in a browser. Two of its tests need explaining:
+
+- **The final case** enters a full group trip and compares every result with answers worked out without the app's code. The files are in `e2e/final-case`, and `working.md` there shows the working.
+- **The update-in-place test** builds the version from before groups, then updates it. It needs the full git history, so it is skipped in a shallow clone, such as the one GitHub's checks use.
 
 ## Test site on GitHub Pages
 

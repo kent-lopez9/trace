@@ -1,7 +1,7 @@
 # Progress: Trace groups
 
-**Now:** stopped after T10, as the owner asked
-**Next:** M3, T11 (README and design docs), when the owner says so. Then Trace Test, only with the owner's approval
+**Now:** all 11 tasks are done and every requirement passed its final check
+**Next:** Trace Test, only with the owner's approval. Then the owner's phone checks, then the real app
 **Branch:** `group-splitting`, from GitHub's `main` at `138650f`
 **Last updated:** 2027-01-01
 
@@ -10,7 +10,7 @@
 ## Milestones
 - [x] M1: a simple group works from start to finish, checked 2026-12-29
 - [x] M2: every way to split and settle, checked 2027-01-01
-- [ ] M3: proof, then ready for Trace Test (T9-T11). T9 and T10 passed 2027-01-01
+- [x] M3: proof, then ready for Trace Test, checked 2027-01-01
 
 ## Baseline
 99 unit tests and 15 whole-app tests passed at `138650f`.
@@ -27,6 +27,8 @@
 - After a reload, closing a form returns to the previous screen instead of always Home.
 
 ## Waiting on the owner
+- Confirm the one exception to "a payment can't be larger than suggested": undoing the removal of a payment always puts it back.
+- Decide whether the promotion page should mention groups before the real release.
 - Decide whether GitHub's checks should download the full history (`fetch-depth: 0` in `test-site.yml`). Without it, the update-in-place test is skipped there.
 - Decide whether to stop a quick double tap on Save from opening a new blank form. The personal form already does this.
 - Time adding a group expense, and try Back, Close, the share sheet and the phone keyboard on a real iPhone.
