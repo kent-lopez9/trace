@@ -1,0 +1,174 @@
+{
+  "expenses": [
+    {
+      "description": "Gas to La Union",
+      "amount": 241338,
+      "category": "transport",
+      "shares": {
+        "Mika": 48268,
+        "Paolo": 48268,
+        "Tess": 48268,
+        "Jun": 48267,
+        "Bea": 48267
+      }
+    },
+    {
+      "description": "Beach house",
+      "amount": 960000,
+      "category": "other",
+      "shares": {
+        "Mika": 240000,
+        "Paolo": 120000,
+        "Tess": 120000,
+        "Jun": 240000,
+        "Bea": 240000
+      }
+    },
+    {
+      "description": "Seafood dinner",
+      "amount": 226600,
+      "category": "food",
+      "shares": {
+        "Mika": 40628,
+        "Paolo": 49244,
+        "Tess": 48694,
+        "Jun": 61708,
+        "Bea": 26326
+      },
+      "itemSums": {
+        "Mika": 36934,
+        "Paolo": 44767,
+        "Tess": 44267,
+        "Jun": 56099,
+        "Bea": 23933
+      },
+      "serviceCharge": 20600
+    },
+    {
+      "description": "Surf lessons",
+      "amount": 200000,
+      "category": "fun",
+      "shares": {
+        "Mika": 66667,
+        "Paolo": 0,
+        "Tess": 66667,
+        "Jun": 0,
+        "Bea": 66666
+      }
+    },
+    {
+      "description": "Breakfast",
+      "amount": 78500,
+      "category": "food",
+      "shares": {
+        "Mika": 15700,
+        "Paolo": 15700,
+        "Tess": 15700,
+        "Jun": 15700,
+        "Bea": 15700
+      }
+    },
+    {
+      "description": "Pasalubong",
+      "amount": 139050,
+      "category": "shopping",
+      "shares": {
+        "Mika": 38500,
+        "Paolo": 0,
+        "Tess": 24000,
+        "Jun": 31000,
+        "Bea": 45550
+      }
+    }
+  ],
+  "totalPaid": {
+    "Mika": 305100,
+    "Paolo": 999050,
+    "Tess": 0,
+    "Jun": 541338,
+    "Bea": 0
+  },
+  "totalShare": {
+    "Mika": 449763,
+    "Paolo": 233212,
+    "Tess": 323329,
+    "Jun": 396675,
+    "Bea": 442509
+  },
+  "balances": {
+    "people": {
+      "Mika": -144663,
+      "Paolo": 765838,
+      "Tess": -323329,
+      "Jun": 144663,
+      "Bea": -442509
+    },
+    "units": {
+      "Mika": -144663,
+      "Paolo & Tess": 442509,
+      "Jun": 144663,
+      "Bea": -442509
+    }
+  },
+  "fewestPayments": 2,
+  "waysToDoIt": 1,
+  "payments": [
+    {
+      "from": "Mika",
+      "to": "Jun",
+      "amount": 144663
+    },
+    {
+      "from": "Bea",
+      "to": "Paolo & Tess",
+      "amount": 442509
+    }
+  ],
+  "ownerSpending": {
+    "name": "Mika",
+    "total": 449763,
+    "byCategory": {
+      "transport": 48268,
+      "other": 240000,
+      "food": 56328,
+      "fun": 66667,
+      "shopping": 38500
+    }
+  },
+  "afterPartPayment": {
+    "partPayment": {
+      "from": "Mika",
+      "to": "Jun",
+      "amount": 100000
+    },
+    "balances": {
+      "people": {
+        "Mika": -44663,
+        "Paolo": 765838,
+        "Tess": -323329,
+        "Jun": 44663,
+        "Bea": -442509
+      },
+      "units": {
+        "Mika": -44663,
+        "Paolo & Tess": 442509,
+        "Jun": 44663,
+        "Bea": -442509
+      }
+    },
+    "fewestPayments": 2,
+    "waysToDoIt": 1,
+    "payments": [
+      {
+        "from": "Mika",
+        "to": "Jun",
+        "amount": 44663
+      },
+      {
+        "from": "Bea",
+        "to": "Paolo & Tess",
+        "amount": 442509
+      }
+    ]
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "group": "La Union weekend",
+  "members": [
+    { "name": "Mika", "owner": true },
+    { "name": "Paolo" },
+    { "name": "Tess" },
+    { "name": "Jun" },
+    { "name": "Bea" }
+  ],
+  "couple": ["Paolo", "Tess"],
+  "expenses": [
+    {
+      "description": "Gas to La Union",
+      "amount": 241338,
+      "category": "transport",
+      "payers": [{ "name": "Jun", "amount": 241338 }],
+      "split": { "kind": "equal", "people": ["Mika", "Paolo", "Tess", "Jun", "Bea"] }
+    },
+    {
+      "description": "Beach house",
+      "amount": 960000,
+      "category": "other",
+      "payers": [
+        { "name": "Paolo", "amount": 660000 },
+        { "name": "Jun", "amount": 300000 }
+      ],
+      "split": { "kind": "shares", "shares": { "Mika": 2, "Paolo": 1, "Tess": 1, "Jun": 2, "Bea": 2 } }
+    },
+    {
+      "description": "Seafood dinner",
+      "amount": 226600,
+      "category": "food",
+      "payers": [{ "name": "Mika", "amount": 226600 }],
+      "split": {
+        "kind": "items",
+        "items": [
+          { "name": "Grilled squid", "amount": 48000, "people": ["Mika", "Paolo", "Tess", "Jun", "Bea"] },
+          { "name": "Rice", "amount": 15000, "people": ["Mika", "Paolo", "Tess", "Jun", "Bea"] },
+          { "name": "Kinilaw", "amount": 34000, "people": ["Mika", "Jun", "Bea"] },
+          { "name": "Sinigang na hipon", "amount": 56000, "people": ["Paolo", "Tess", "Jun"] },
+          { "name": "Beer", "amount": 27000, "people": ["Paolo", "Jun"] },
+          { "name": "Mango shakes", "amount": 26000, "people": ["Mika", "Tess"] }
+        ]
+      }
+    },
+    {
+      "description": "Surf lessons",
+      "amount": 200000,
+      "category": "fun",
+      "payers": [{ "name": "Paolo", "amount": 200000 }],
+      "split": { "kind": "equal", "people": ["Mika", "Tess", "Bea"] }
+    },
+    {
+      "description": "Breakfast",
+      "amount": 78500,
+      "category": "food",
+      "payers": [{ "name": "Mika", "amount": 78500 }],
+      "split": { "kind": "equal", "people": ["Mika", "Paolo", "Tess", "Jun", "Bea"] }
+    },
+    {
+      "description": "Pasalubong",
+      "amount": 139050,
+      "category": "shopping",
+      "payers": [{ "name": "Paolo", "amount": 139050 }],
+      "split": { "kind": "exact", "amounts": { "Mika": 38500, "Tess": 24000, "Jun": 31000, "Bea": 45550 } }
+    }
+  ],
+  "partPayment": { "from": "Mika", "to": "Jun", "amount": 100000 }
+}
