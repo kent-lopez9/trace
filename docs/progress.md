@@ -28,6 +28,7 @@
 - A shared message uses the owner's name from Settings, or "me", never "you". Undoing the removal of a payment always restores it, even if that is now too much; Trace then shows the extra as owed back.
 - Amounts that don't match the bill can be kept in the form, but Save refuses and says the difference. A bill never follows its items unless the person ticks the box.
 - Above 10 people or units, a part payment can make the suggested list longer, though never above n - 1. T7 must not promise otherwise.
+- GitHub runs the unit tests with `TRACE_SITE=test`. Before pushing, run `TRACE_SITE=test npm test` as well as `npm test`.
 - After a reload, closing a form returns to the previous screen instead of always Home.
 
 ## Waiting on the owner

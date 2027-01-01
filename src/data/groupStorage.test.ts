@@ -54,11 +54,14 @@ test('groups that could not be read back are never saved', () => {
   expect(readGroups()).toEqual({ state: 'ok', data: { version: 1, groups: [trip] } })
 })
 
-test('the test site keeps its groups apart', async () => {
-  expect(GROUPS_KEY).toBe('trace-groups')
+// Both are set here because GitHub runs these tests as the test site.
+test.each([
+  [false, 'trace-groups'],
+  [true, 'trace-groups-test'],
+])('the test site keeps its groups apart: TEST_SITE %s uses %s', async (testSite, key) => {
   vi.resetModules()
-  vi.doMock('../config', () => ({ TEST_SITE: true }))
-  expect((await import('./groupStorage')).GROUPS_KEY).toBe('trace-groups-test')
+  vi.doMock('../config', () => ({ TEST_SITE: testSite }))
+  expect((await import('./groupStorage')).GROUPS_KEY).toBe(key)
   vi.doUnmock('../config')
   vi.resetModules()
 })
