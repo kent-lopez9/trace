@@ -1,7 +1,7 @@
 # Progress: Trace groups
 
-**Now:** stopped after T9, as the owner asked
-**Next:** M3, T10 (the final case), when the owner says so
+**Now:** stopped after T10, as the owner asked
+**Next:** M3, T11 (README and design docs), when the owner says so. Then Trace Test, only with the owner's approval
 **Branch:** `group-splitting`, from GitHub's `main` at `138650f`
 **Last updated:** 2027-01-01
 
@@ -10,7 +10,7 @@
 ## Milestones
 - [x] M1: a simple group works from start to finish, checked 2026-12-29
 - [x] M2: every way to split and settle, checked 2027-01-01
-- [ ] M3: proof, then ready for Trace Test (T9-T11). T9 passed 2027-01-01
+- [ ] M3: proof, then ready for Trace Test (T9-T11). T9 and T10 passed 2027-01-01
 
 ## Baseline
 99 unit tests and 15 whole-app tests passed at `138650f`.

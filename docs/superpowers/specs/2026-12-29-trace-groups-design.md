@@ -42,6 +42,7 @@ After trips, meals and shared shopping, one or two people pay for everyone. Trac
 - Suggested payments are worked out again after every change. The same balances always give the same suggestions.
 - A payment can't be larger than the amount suggested. Trace says how much is left.
 - Shares are whole numbers from 1 to 99.
+- Every share is rounded down, then leftover centavos go out one each in the group's list order. On an itemised receipt this happens for each item first, then once more when the whole bill is spread by what each person ordered.
 - If groups can't be read, Home says group shares aren't being counted.
 - If an older copy of Trace meets newer group data, it asks the person to reopen the app and never offers to erase it.
 
