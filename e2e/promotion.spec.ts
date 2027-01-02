@@ -36,8 +36,7 @@ test('Add to home screen explains how, and installs the app rather than this pag
 
 test('the promotion page shows groups among its features', async ({ page }) => {
   await page.goto('../')
-  await page.getByRole('link', { name: 'New: split costs with a group' }).click()
-  await expect(page.getByRole('heading', { name: 'Split it the way you ate it' })).toBeInViewport()
+  await expect(page.getByRole('heading', { name: 'Split it the way you ate it' })).toBeVisible()
   await page.getByRole('heading', { name: 'Know who pays whom' }).scrollIntoViewIfNeeded()
   await expect(page.getByRole('img', { name: /settled up after Dana and Eli pay/ })).toBeVisible()
   await page.getByRole('heading', { name: 'Only your share counts' }).scrollIntoViewIfNeeded()

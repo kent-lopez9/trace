@@ -86,7 +86,7 @@ npm run e2e
 npx wrangler@4.177.0 deploy --env=""
 ```
 
-The promotion page is `site/index.html`. When a release adds something people will notice, show it as a feature box there and update the "New:" link at the top. The app used to be at the main address, so `site/sw.js` moves phones that opened it there over to `/app/`. Keep that file.
+The promotion page is `site/index.html`. When a release adds something people will notice, show it as a feature box there. The app used to be at the main address, so `site/sw.js` moves phones that opened it there over to `/app/`. Keep that file.
 
 The `e2e` command also builds the version that `deploy` uploads. Stop if a test fails. Check the published sites:
 

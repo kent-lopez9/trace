@@ -6,6 +6,7 @@
 **On the real app:** groups published to Cloudflare 2027-01-01, the double tap fix 2027-01-02, both with the owner's approval. To undo only the fix: `npx wrangler@4.177.0 rollback ed74aa17-13c7-4bf1-882d-ded6de4296d0 --env=""`. To go back to before groups, use `7b61965d-bd96-4969-9506-2ece2e7d6954` instead
 **On GitHub:** groups added to `main` 2027-01-01, the double tap fix 2027-01-02, both with the owner's approval. Each push also publishes the GitHub Pages test site
 **Promotion page:** groups shown as three animated features, published 2027-01-02 with the owner's approval. To go back to the "What’s new" list: `npx wrangler@4.177.0 rollback 057672db-541e-46c4-b130-ea6c622fa2a8 --env=""`
+**Not published yet:** removing the "New:" link from the top of the promotion page, on branch `remove-new-link`
 **Next:** try the double tap fix on a real phone, then the small choices under "Waiting on the owner"
 **Branch:** all work is in `main`
 **Last updated:** 2027-01-02
