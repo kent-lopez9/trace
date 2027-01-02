@@ -34,14 +34,18 @@ test('Add to home screen explains how, and installs the app rather than this pag
   expect((await devtools.send('Page.getInstallabilityErrors')).installabilityErrors).toEqual([])
 })
 
-test('the promotion page says what is new, latest first', async ({ page }) => {
+test('the promotion page shows groups among its features', async ({ page }) => {
   await page.goto('../')
   await page.getByRole('link', { name: 'New: split costs with a group' }).click()
-  const section = page.getByRole('region', { name: 'What’s new' })
-  await expect(section.getByRole('heading', { level: 2 })).toBeInViewport()
-  await expect(section.getByRole('listitem').first()).toContainText('double tap')
-  const dates = await section.locator('time').evaluateAll((all) => all.map((t) => t.getAttribute('datetime')))
-  expect(dates).toEqual(['2027-01-02', '2027-01-01', '2026-12-28'])
+  await expect(page.getByRole('heading', { name: 'Split it the way you ate it' })).toBeInViewport()
+  await page.getByRole('heading', { name: 'Know who pays whom' }).scrollIntoViewIfNeeded()
+  await expect(page.getByRole('img', { name: /settled up after Dana and Eli pay/ })).toBeVisible()
+  await page.getByRole('heading', { name: 'Only your share counts' }).scrollIntoViewIfNeeded()
+  await expect(page.getByRole('img', { name: /₱600 share of dinner/ })).toBeVisible()
+
+  // The phone at the top counts only your part too.
+  await page.getByRole('button', { name: /^Your share of dinner/ }).click()
+  await expect(page.locator('.hero .sum')).toHaveText('₱12,150 spent of ₱20,000')
 })
 
 test('the promotion page fits a small phone and loads nothing from other sites', async ({ page, baseURL }) => {
