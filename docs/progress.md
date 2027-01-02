@@ -5,6 +5,7 @@
 **Owner's phone check:** works well on Trace Test, 2027-01-01
 **On the real app:** groups published to Cloudflare 2027-01-01, the double tap fix 2027-01-02, both with the owner's approval. To undo only the fix: `npx wrangler@4.177.0 rollback ed74aa17-13c7-4bf1-882d-ded6de4296d0 --env=""`. To go back to before groups, use `7b61965d-bd96-4969-9506-2ece2e7d6954` instead
 **On GitHub:** groups added to `main` 2027-01-01, the double tap fix 2027-01-02, both with the owner's approval. Each push also publishes the GitHub Pages test site
+**Not published yet:** the promotion page's groups box, "What’s new" list and fresh pictures, on branch `whats-new`
 **Next:** try the double tap fix on a real phone, then the small choices under "Waiting on the owner"
 **Branch:** all work is in `main`
 **Last updated:** 2027-01-02
@@ -34,7 +35,6 @@
 
 ## Waiting on the owner
 - Confirm the one exception to "a payment can't be larger than suggested": undoing the removal of a payment always puts it back.
-- Decide whether the promotion page should mention groups.
 - Decide whether GitHub's checks should download the full history (`fetch-depth: 0` in `test-site.yml`). Without it, the update-in-place test is skipped there.
 - Time adding a group expense, and try Back, Close, the share sheet and the phone keyboard on a real iPhone.
 

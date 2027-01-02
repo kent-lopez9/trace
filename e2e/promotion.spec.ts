@@ -34,6 +34,16 @@ test('Add to home screen explains how, and installs the app rather than this pag
   expect((await devtools.send('Page.getInstallabilityErrors')).installabilityErrors).toEqual([])
 })
 
+test('the promotion page says what is new, latest first', async ({ page }) => {
+  await page.goto('../')
+  await page.getByRole('link', { name: 'New: split costs with a group' }).click()
+  const section = page.getByRole('region', { name: 'What’s new' })
+  await expect(section.getByRole('heading', { level: 2 })).toBeInViewport()
+  await expect(section.getByRole('listitem').first()).toContainText('double tap')
+  const dates = await section.locator('time').evaluateAll((all) => all.map((t) => t.getAttribute('datetime')))
+  expect(dates).toEqual(['2027-01-02', '2027-01-01', '2026-12-28'])
+})
+
 test('the promotion page fits a small phone and loads nothing from other sites', async ({ page, baseURL }) => {
   const outside: string[] = []
   page.on('request', (r) => {
