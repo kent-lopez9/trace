@@ -48,6 +48,16 @@ test('the promotion page shows groups among its features', async ({ page }) => {
   await expect(page.locator('.hero .sum')).toHaveText('₱12,150 spent of ₱20,000')
 })
 
+test('the promotion page shows the spreadsheet export as a feature', async ({ page }) => {
+  await page.goto('../')
+  await page.getByRole('heading', { name: 'No spreadsheet, unless you want one' }).scrollIntoViewIfNeeded()
+  await expect(page.getByRole('img', { name: /Export to spreadsheet in Trace/ })).toBeVisible()
+  const last = page.getByRole('table').getByRole('row').last()
+  await expect(last).toContainText('600.00')
+  await expect(last).toContainText('Seafood dinner')
+  await expect(last).toHaveCSS('opacity', '1')
+})
+
 test('the promotion page fits a small phone and loads nothing from other sites', async ({ page, baseURL }) => {
   const outside: string[] = []
   page.on('request', (r) => {
