@@ -77,6 +77,7 @@ A bottom bar holds Home, History, a central Add button, Insights and Groups. Set
 - Name and monthly budget.
 - Appearance: Use phone (default), Light or Dark.
 - Backup and restore.
+- Export to spreadsheet: this month or everything, as a CSV file for Excel or Google Sheets. Amounts are what counts as your spending, so a group expense has your share, with the group and full bill beside it. It can't be restored into Trace.
 - Send feedback, and how to add Trace to the home screen.
 
 **Feedback**

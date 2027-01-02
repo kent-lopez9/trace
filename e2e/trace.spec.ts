@@ -72,6 +72,23 @@ test('a backup brings expenses back', async ({ page }) => {
   await expect(page.getByRole('button', { name: /Lunch/ })).toBeVisible()
 })
 
+test('expenses download as a spreadsheet', async ({ page }) => {
+  await start(page)
+  await addLunch(page)
+  await page.getByRole('button', { name: 'Settings' }).click()
+  // Desktop browsers may offer a share sheet, which a test can't drive.
+  await page.evaluate(() => Object.defineProperty(navigator, 'canShare', { value: undefined }))
+  await page.getByRole('button', { name: /^Export to spreadsheet/ }).click()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'This month' }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toMatch(/^trace-expenses-\d{4}-\d{2}\.csv$/)
+  const text = await readFile(await file.path(), 'utf8')
+  expect(text.startsWith('\uFEFFDate,Category,Amount,Note,Group,Full bill\r\n')).toBe(true)
+  expect(text).toMatch(/\r\n\d{4}-\d{2}-\d{2},Food,150\.00,Lunch,,\r\n$/)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
 test('opens with the network off', async ({ page, context }) => {
   await start(page)
   await addLunch(page)

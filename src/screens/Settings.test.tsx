@@ -328,3 +328,64 @@ test('says when a backup leaves out groups the browser will not open', () => {
     screen.getByText(/can't open your groups right now, so a backup only has your expenses/),
   ).toBeInTheDocument()
 })
+
+/** Opens the export and returns the files the phone is asked to share. */
+async function openExport() {
+  const share = vi.fn((_: ShareData) => Promise.resolve())
+  vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { canShare: () => true, share }))
+  render(<App />)
+  await press(/^Export to spreadsheet/)
+  return () => share.mock.calls.map(([shared]) => shared.files![0]!)
+}
+
+const thisMonth = () => toDateKey(new Date())
+
+test('exports this month or everything, then closes', async () => {
+  saveData(appData({ expenses: [expense('2020-01-05', 5), expense(thisMonth(), 7)] }))
+  saveGroups({ version: 1, groups: [group()] })
+  const files = await openExport()
+  await press('This month')
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  await press(/^Export to spreadsheet/)
+  await press('Everything')
+  const [month, all] = files()
+  expect(month!.name).toBe(`trace-expenses-${monthOf(thisMonth())}.csv`)
+  expect(await month!.text()).toContain(',Food,7.00,')
+  expect(await month!.text()).not.toContain('2020-01-05')
+  expect(await all!.text()).toContain('2020-01-05,Food,5.00,')
+  expect(await all!.text()).toContain('2026-12-27,Food,100.00,Dinner,Baguio trip,300.00')
+})
+
+test('says when there is nothing to export instead of saving an empty file', async () => {
+  saveData(appData({ expenses: [expense('2020-01-05', 5)] }))
+  const files = await openExport()
+  await press('This month')
+  expect(screen.getByText('You have no expenses this month.')).toBeInTheDocument()
+  expect(files()).toEqual([])
+  await press('Everything')
+  expect(files()).toHaveLength(1)
+})
+
+test('says when there are no expenses at all', async () => {
+  saveData(appData())
+  const files = await openExport()
+  await press('Everything')
+  expect(screen.getByText('You have no expenses yet.')).toBeInTheDocument()
+  expect(files()).toEqual([])
+})
+
+test('the export says it is not a backup, and that others can read it', async () => {
+  await openExport()
+  expect(screen.getByText(/can't be restored/)).toBeInTheDocument()
+  expect(screen.getByText(/Anyone you send it to can read/)).toBeInTheDocument()
+  expect(screen.queryByText(/group shares/)).not.toBeInTheDocument()
+})
+
+test.each([
+  ['unreadable', '{oops'],
+  ['newer', NEWER],
+])('the export says it leaves out %s groups', async (_, raw) => {
+  localStorage.setItem(GROUPS_KEY, raw)
+  await openExport()
+  expect(screen.getByText(/can't open your groups, so this file leaves out your group shares/)).toBeInTheDocument()
+})

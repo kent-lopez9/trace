@@ -19,6 +19,10 @@ After a trip or a meal, one or two people have often paid for everyone. Make a g
 - Restoring a backup that has groups replaces everything on the phone, including its groups.
 - Backups made before groups existed still restore. They replace your personal expenses and settings, and leave your current groups alone.
 
+## Spreadsheet export
+
+"Export to spreadsheet" in Settings saves this month's expenses, or all of them, as a CSV file for Excel or Google Sheets. Group expenses count only your share, with the full bill beside it. This file can't be restored into Trace, so keep using "Back up" to protect your data.
+
 ## Run it
 
 Needs [Node.js](https://nodejs.org).

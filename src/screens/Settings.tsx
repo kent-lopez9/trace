@@ -14,6 +14,7 @@ import { monthOf } from '../domain/dates'
 import { formatPesos, parsePesos } from '../domain/money'
 import { count } from '../format'
 import { EditForm } from './EditForm'
+import { ExportDialog } from './ExportDialog'
 
 const THEMES = [
   { value: 'system', label: 'Use phone' },
@@ -51,7 +52,7 @@ function contentsOf({ data, groups }: Backup): string {
   return groups ? `${expenses} and ${count(groups.length, 'group')}` : expenses
 }
 
-type OpenDialog = 'name' | 'budget' | 'install' | { restore: Backup } | null
+type OpenDialog = 'name' | 'budget' | 'install' | 'export' | { restore: Backup } | null
 
 export function Settings() {
   const { data, today, setBudget, updateProfile } = useTrace()
@@ -131,6 +132,13 @@ export function Settings() {
           <SettingText icon="upload" label="Restore" detail="Bring back a saved copy" />
           <input type="file" accept=".json,application/json" onChange={chooseBackup} />
         </label>
+        <button type="button" className="setting" onClick={() => setDialog('export')}>
+          <SettingText
+            icon="history"
+            label="Export to spreadsheet"
+            detail="A file for Excel or Google Sheets"
+          />
+        </button>
       </div>
       {groupsState !== 'ok' && <p className="muted tip">{LEFT_OUT[groupsState]}</p>}
       <p className="error" role="alert">
@@ -185,6 +193,7 @@ export function Settings() {
           />
         </Dialog>
       )}
+      {dialog === 'export' && <ExportDialog onClose={close} />}
       {dialog === 'install' && (
         <Dialog title="Add to home screen" onClose={close}>
           <p>On iPhone, do this before you add expenses. The home screen app keeps its own data.</p>
