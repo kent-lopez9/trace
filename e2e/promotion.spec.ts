@@ -10,7 +10,8 @@ test.skip(process.env.TRACE_SITE === 'test', 'the test site has no promotion pag
 
 test('the main link opens the promotion page, and the side button opens the app', async ({ page }) => {
   await page.goto('../')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Know what you have left.')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Yours and ours, traced.')
+  await expect(page).toHaveTitle('Trace: yours and ours, traced')
   const side = page.getByRole('link', { name: 'Use the website version' })
   await expect(side).toHaveCount(2)
   await side.first().click()
@@ -91,7 +92,7 @@ test('a phone that used Trace at the main link keeps its expenses', async ({ pag
 
     await expect(async () => {
       await page.goto(main)
-      await expect(page).toHaveTitle('Trace: know what you have left', { timeout: 500 })
+      await expect(page).toHaveTitle('Trace: yours and ours, traced', { timeout: 500 })
     }).toPass({ timeout: 15000, intervals: [2000] })
 
     await page.goto(`${main}app/`)
