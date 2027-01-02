@@ -7,6 +7,7 @@
 **On GitHub:** groups added to `main` 2027-01-01, the double tap fix 2027-01-02, both with the owner's approval. Each push also publishes the GitHub Pages test site
 **Promotion page:** headline and tab title "Yours and ours, traced.", with groups shown as three animated features, published 2027-01-02 with the owner's approval. To bring the old headline back: `npx wrangler@4.177.0 rollback 8c09793b-e620-4585-8496-5dc00a0b96ff --env=""`
 **Welcome screen:** now says "Yours and ours, traced" and mentions splitting bills, published to Trace Test, the real app and `main` 2027-01-02 with the owner's approval. To undo only this: `npx wrangler@4.177.0 rollback ac45b280-17ee-44d6-816b-b87506145fec --env=""`. The older versions above undo this too
+**Spreadsheet export:** in Settings, works well on the owner's phone. Published to Trace Test, the real app and `main` 2027-01-02 with the owner's approval. To undo only this: `npx wrangler@4.177.0 rollback d2057b77-1104-4bd5-a8b5-0ee9e1f71862 --env=""`. The older versions above undo this too
 **Next:** try the double tap fix on a real phone, then the small choices under "Waiting on the owner"
 **Branch:** all work is in `main`
 **Last updated:** 2027-01-02
