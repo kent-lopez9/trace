@@ -1,13 +1,12 @@
 # Progress: Trace groups
 
 **Now:** all 11 tasks are done and every requirement passed its final check
-**On Trace Test:** published to Cloudflare 2027-01-01 from `d63aa7b`. The real app and GitHub are unchanged
+**On Trace Test:** groups published to Cloudflare 2027-01-01, the double tap fix 2027-01-02
 **Owner's phone check:** works well on Trace Test, 2027-01-01
-**On the real app:** published to Cloudflare 2027-01-01, with the owner's approval. To go back: `npx wrangler@4.177.0 rollback 7b61965d-bd96-4969-9506-2ece2e7d6954 --env=""`
-**On GitHub:** added to `main` 2027-01-01, with the owner's approval. That also publishes the GitHub Pages test site
-**Not published yet:** the double tap fix, on branch `save-double-tap`
-**Next:** publish it when the owner says so, then the small choices under "Waiting on the owner"
-**Branch:** `group-splitting`, from GitHub's `main` at `138650f`
+**On the real app:** groups published to Cloudflare 2027-01-01, the double tap fix 2027-01-02, both with the owner's approval. To undo only the fix: `npx wrangler@4.177.0 rollback ed74aa17-13c7-4bf1-882d-ded6de4296d0 --env=""`. To go back to before groups, use `7b61965d-bd96-4969-9506-2ece2e7d6954` instead
+**On GitHub:** groups added to `main` 2027-01-01, the double tap fix 2027-01-02, both with the owner's approval. Each push also publishes the GitHub Pages test site
+**Next:** try the double tap fix on a real phone, then the small choices under "Waiting on the owner"
+**Branch:** all work is in `main`
 **Last updated:** 2027-01-02
 
 [Scope](superpowers/specs/2026-12-29-trace-groups-design.md) · [Plan](superpowers/plans/2026-12-29-trace-groups.md) · [Mockups](mockups/trace-groups.html)
@@ -25,7 +24,7 @@
 - Saving applies only the person's edit to the latest stored group, so an old form can't undo another tab's work.
 - One payment can be at most ₱10 billion, so sums stay exact.
 - Someone who leaves stays in their couple until separated. Deleting a group offers Undo.
-- Two original whole-app tests failed on a month's last day, when "left" equals "per day". They now read the card itself. `main` still has the old versions.
+- Two original whole-app tests failed on a month's last day, when "left" equals "per day". They now read the card itself.
 - A shared message uses the owner's name from Settings, or "me", never "you". Undoing the removal of a payment always restores it, even if that is now too much; Trace then shows the extra as owed back.
 - Amounts that don't match the bill can be kept in the form, but Save refuses and says the difference. A bill never follows its items unless the person ticks the box.
 - Above 10 people or units, a part payment can make the suggested list longer, though never above n - 1. T7 must not promise otherwise.
