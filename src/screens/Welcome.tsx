@@ -55,11 +55,14 @@ export function Welcome() {
       <form className="welcome-inner" onSubmit={submit} noValidate>
         <Logo size={56} />
         <h1 ref={heading} tabIndex={-1}>
-          {['Know what you have left', 'What should we call you?', 'Set your monthly budget'][step]}
+          {['Yours and ours, traced', 'What should we call you?', 'Set your monthly budget'][step]}
         </h1>
         {step === 0 && (
           <>
-            <p>Set a monthly budget, add what you spend, and see where you stand.</p>
+            <p>
+              Set a monthly budget, add what you spend, split bills with friends, and see where you
+              stand.
+            </p>
             {shouldInstallFirst() && (
               <p className="install-note">
                 Add Trace to your home screen first: tap Share, then Add to Home Screen. The app

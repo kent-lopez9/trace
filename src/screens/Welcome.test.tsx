@@ -13,7 +13,8 @@ const stored = () => {
 
 test('asks for a name and a budget, then opens Home', async () => {
   render(<App />)
-  expect(screen.getByRole('heading', { name: 'Know what you have left' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Yours and ours, traced' })).toBeInTheDocument()
+  expect(screen.getByText(/split bills with friends/)).toBeInTheDocument()
   await click('Get started')
   expect(screen.getByRole('heading', { name: 'What should we call you?' })).toBeInTheDocument()
   await userEvent.type(screen.getByLabelText('Your name'), '  Alex ')
